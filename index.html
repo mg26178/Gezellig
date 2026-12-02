@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C2410C">
+<title>Gezellig! — Néerlandais</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF6E9;--card:#FFFFFF;--or:#C2410C;--or2:#E8601C;--orT:#B8460F;--orL:#FBE3CF;--orXL:#FFE9D8;--ink:#4A2C1A;--mut:#7A5A44;--gr:#3F6B2A;--grL:#E3F0DC;--line:#F0DCC8;--r:22px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.ttl{font-family:'Bricolage Grotesque',Nunito,sans-serif;font-weight:700;margin:0;line-height:1.15}
+button{font-family:inherit;font-size:15px;cursor:pointer;color:inherit}
+a{color:var(--orT)}
+#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;padding:16px 16px 100px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:var(--r);padding:16px 18px}
+.btn{min-height:46px;border:0;border-radius:14px;padding:0 18px;font-weight:700;background:var(--or);color:#fff}
+.btn.ghost{background:var(--orXL);color:var(--orT)}
+.btn.line{background:transparent;border:2px solid var(--orL);color:var(--orT)}
+.btn.small{min-height:38px;padding:0 12px;font-size:14px}
+.btn.wide{width:100%}
+.row{display:flex;gap:10px;align-items:center}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.tiny{font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--or);color:#fff;font-weight:700;font-size:14px}
+.nl{cursor:pointer;border-bottom:1.5px dotted rgba(184,70,15,.45)}
+.nl.show::after,.fr-on .nl::after{content:attr(data-fr);display:block;font-family:Nunito,sans-serif;font-weight:600;font-size:.78em;color:var(--mut);border:0;margin-top:2px}
+.on-dark .nl{border-bottom-color:rgba(255,255,255,.55)}
+.on-dark .nl.show::after,.fr-on .on-dark .nl::after{color:#FFE3CF}
+.spk{width:38px;height:38px;flex:none;border-radius:50%;border:0;background:var(--orXL);display:inline-flex;align-items:center;justify-content:center}
+.spk svg{width:18px;height:18px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 16px 8px}
+.top h1{font-size:22px;flex:1}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);display:inline-flex;align-items:center;justify-content:center}
+.iconbtn.on{background:var(--or);color:#fff}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-radius:22px 22px 0 0;display:flex;max-width:520px;margin:0 auto;padding:8px 6px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 var(--line)}
+nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:#9C8170;min-height:52px}
+nav.tabs button.act{color:var(--orT)}
+.route{background:var(--card);border-radius:var(--r);padding:14px 14px 10px}
+.step{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--card);border:0;width:100%;text-align:left;min-height:60px}
+.step .ck{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:2px dashed var(--or2)}
+.step.done .ck{background:var(--gr);border:0;color:#fff}
+.step.done .lbl{color:var(--mut)}
+.defi{background:var(--or);color:#fff;border-radius:var(--r);padding:18px}
+.bar{height:12px;background:var(--orL);border-radius:6px;overflow:hidden}
+.bar>div{height:12px;background:var(--or2);border-radius:6px}
+.flash{min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}
+.flash .big{font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--orL);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;min-height:42px}
+.chip.on{background:var(--or);border-color:var(--or);color:#fff}
+input[type=text],input[type=password],input[type=date],textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px}
+textarea{min-height:120px;resize:vertical}
+label.f{display:block;font-weight:700;margin:12px 0 6px}
+.lrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.who{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.whoA{background:var(--orL);color:var(--orT)}.whoB{background:var(--grL);color:var(--gr)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl td,.tbl th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.note{background:var(--orXL);border-radius:14px;padding:12px 14px;font-size:14px}
+.fb{white-space:pre-wrap;background:var(--grL);color:#24401A;border-radius:14px;padding:12px 14px;font-size:15px}
+.err{color:#A3261A;font-size:14px}
+.hide{display:none}
+details summary{cursor:pointer;font-weight:700;padding:4px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ====================== Données de la semaine 1 ====================== */
+const PASSIONS = {
+  velo:{fr:'Cyclisme',nl:'fietsen'}, voyages:{fr:'Voyages',nl:'reizen'}, geopol:{fr:'Géopolitique',nl:'geopolitiek'},
+  desserts:{fr:'Desserts',nl:'toetjes'}, nature:{fr:'Nature',nl:'de natuur'}, lecture:{fr:'Lecture',nl:'lezen'},
+  creatif:{fr:'Activités créatives',nl:'creatief bezig zijn'}, cuisine:{fr:'Cuisine (manger !)',nl:'lekker eten'},
+  danse:{fr:'Danse',nl:'dansen'}, montagne:{fr:'Montagne',nl:'de bergen'}
+};
+const BASE = [
+ ['Hallo!','Bonjour ! / Salut !'],['Goedemorgen','Bonjour (le matin)'],['Goedenavond','Bonsoir'],['Doei!','Salut ! (pour partir, familier)'],
+ ['Tot ziens','Au revoir'],['Dank je wel','Merci beaucoup'],['Alsjeblieft','S\'il te plaît / Voilà (en tendant quelque chose)'],['Sorry','Pardon / Désolé'],
+ ['Ja / Nee','Oui / Non'],['Ik heet …','Je m\'appelle …'],['Hoe heet je?','Comment tu t\'appelles ?'],['Ik ben Frans.','Je suis français(e).'],
+ ['Hoe gaat het?','Comment ça va ?'],['Goed, en met jou?','Bien, et toi ?'],['Waar kom je vandaan?','D\'où viens-tu ?'],['Ik kom uit Frankrijk.','Je viens de France.'],
+ ['Ik woon in …','J\'habite à …'],['Wat doe je?','Que fais-tu (dans la vie) ?'],['Ik werk bij …','Je travaille chez …'],['Leuk je te ontmoeten!','Ravi(e) de te rencontrer !'],
+ ['Ik spreek een beetje Nederlands.','Je parle un peu néerlandais.'],['Ik leer Nederlands. Mag het in het Nederlands?','J\'apprends le néerlandais. On peut parler néerlandais ?'],
+ ['Kunt u dat herhalen?','Pouvez-vous répéter ?'],['Langzamer, alstublieft.','Plus lentement, s\'il vous plaît.'],['Ik begrijp het niet.','Je ne comprends pas.'],
+ ['ik ben · jij bent · hij/zij is','je suis · tu es · il/elle est'],['wij zijn · jullie zijn · zij zijn','nous sommes · vous êtes · ils/elles sont'],
+ ['ik heb · jij hebt · hij/zij heeft','j\'ai · tu as · il/elle a'],['wij hebben · jullie hebben · zij hebben','nous avons · vous avez · ils/elles ont'],
+ ['mijn vriendin','ma copine / ma compagne'],['mijn vriend','mon copain / mon compagnon'],['het huis','la maison (EN house)'],['de man · de vrouw','l\'homme · la femme'],
+ ['een · twee · drie','un · deux · trois (EN three : d = th)'],['vier · vijf · zes','quatre · cinq · six'],['zeven · acht · negen · tien','sept · huit · neuf · dix (EN eight : cht = ght)'],
+ ['Ik ben … jaar.','J\'ai … ans.'],['Lekker!','Délicieux ! / Agréable !'],['Gezellig!','Convivial, chaleureux, sympa'],['Eet smakelijk!','Bon appétit !']
+];
+const PCARDS = {
+ velo:[['de fiets','le vélo'],['fietsen','faire du vélo'],['het fietspad','la piste cyclable'],['de tegenwind','le vent de face'],['Ik fiets graag.','J\'aime faire du vélo.']],
+ voyages:[['reizen','voyager'],['de reis','le voyage'],['het land','le pays (EN land)'],['de trein','le train'],['Ik reis graag.','J\'aime voyager.']],
+ geopol:[['het nieuws','les informations (EN news)'],['de wereld','le monde (EN world)'],['de grens','la frontière'],['de regering','le gouvernement'],['de verkiezingen','les élections']],
+ desserts:[['het toetje','le dessert'],['de taart','le gâteau, la tarte'],['de appeltaart','la tarte aux pommes'],['de slagroom','la crème chantilly'],['Ik hou van toetjes.','J\'adore les desserts.']],
+ nature:[['de natuur','la nature'],['het bos','la forêt'],['de zee','la mer (EN sea)'],['de bloem','la fleur (EN bloom)'],['het strand','la plage (EN strand)']],
+ lecture:[['lezen','lire'],['het boek','le livre (EN book)'],['de bibliotheek','la bibliothèque'],['het verhaal','l\'histoire, le récit'],['Ik lees graag.','J\'aime lire.']],
+ creatif:[['tekenen','dessiner'],['schilderen','peindre'],['maken','faire, fabriquer (EN make)'],['knutselen','bricoler (activités manuelles)'],['creatief','créatif']],
+ cuisine:[['eten','manger (EN eat)'],['koken','cuisiner (EN cook)'],['het ontbijt','le petit-déjeuner'],['de kaas','le fromage'],['Ik eet graag.','J\'aime manger.']],
+ danse:[['dansen','danser'],['de muziek','la musique'],['het lied','la chanson'],['de dansles','le cours de danse'],['Ik dans graag.','J\'aime danser.']],
+ montagne:[['de berg','la montagne'],['wandelen','randonner, se promener'],['de sneeuw','la neige (EN snow)'],['het uitzicht','la vue, le panorama'],['skiën','skier']]
+};
+const DIALOGS = [
+ {t:'Hallo, ik ben …',fr:'Bonjour, je suis …',ctx:'À une fête, deux personnes font connaissance.',lines:[
+  ['A','Hallo! Ik ben Sanne. Hoe heet jij?','Bonjour ! Je suis Sanne. Comment tu t\'appelles ?'],
+  ['B','Hoi Sanne! Ik heet Lucas.','Salut Sanne ! Je m\'appelle Lucas.'],
+  ['A','Leuk je te ontmoeten, Lucas. Hoe gaat het?','Ravie de te rencontrer, Lucas. Comment ça va ?'],
+  ['B','Goed, dank je. En met jou?','Bien, merci. Et toi ?'],
+  ['A','Prima! Ben jij Nederlands?','Très bien ! Tu es néerlandais ?'],
+  ['B','Nee, ik ben Frans. Ik leer Nederlands.','Non, je suis français. J\'apprends le néerlandais.'],
+  ['A','Wauw, goed zo!','Waouh, bravo !']]},
+ {t:'Waar kom je vandaan?',fr:'D\'où viens-tu ?',ctx:'La conversation continue.',lines:[
+  ['A','Waar kom je vandaan, Lucas?','D\'où viens-tu, Lucas ?'],
+  ['B','Ik kom uit Frankrijk, uit Lyon.','Je viens de France, de Lyon.'],
+  ['A','En waar woon je nu?','Et où habites-tu maintenant ?'],
+  ['B','Nu woon ik in Frankrijk, maar in april verhuizen we naar Nederland.','Maintenant j\'habite en France, mais en avril nous déménageons aux Pays-Bas.'],
+  ['A','Leuk! Met wie?','Super ! Avec qui ?'],
+  ['B','Met mijn vriendin. Zij leert ook Nederlands.','Avec ma compagne. Elle apprend aussi le néerlandais.'],
+  ['A','Gezellig!','Sympa !']]},
+ {t:'Wat doe je graag?',fr:'Qu\'aimes-tu faire ?',ctx:'On parle des loisirs.',lines:[
+  ['A','Wat doe je in het weekend?','Que fais-tu le week-end ?'],
+  ['B','Ik fiets graag. En jij?','J\'aime faire du vélo. Et toi ?'],
+  ['A','Ik dans graag en ik kook graag.','J\'aime danser et j\'aime cuisiner.'],
+  ['B','Lekker! Wat kook je?','Miam ! Qu\'est-ce que tu cuisines ?'],
+  ['A','Appeltaart! Hou jij van toetjes?','De la tarte aux pommes ! Tu aimes les desserts ?'],
+  ['B','Ja, heel graag!','Oui, beaucoup !']]}
+];
+const dialogForDay = d => d<=2?0:(d<=4?1:2);
+function defis(){
+  const p1 = PASSIONS[S.passions[0]]||PASSIONS.voyages, p2 = PASSIONS[S.passions[1]]||p1;
+  const pn = S.partner||'ton/ta partenaire';
+  return [
+   {k:'w',nl:'Stel jezelf voor',fr:'Présente-toi',txt:'Présente-toi en 3 phrases : ton nom, ta nationalité, ton pays.',model:'Ik heet … Ik ben Frans. Ik kom uit Frankrijk.'},
+   {k:'o',nl:'Hoe gaat het?',fr:'Comment ça va ?',txt:'Enregistre-toi : salue, demande comment ça va, réponds toi-même.',model:'Hallo! Hoe gaat het? Goed, dank je. En met jou?'},
+   {k:'w',nl:'Waar woon je?',fr:'Où habites-tu ?',txt:'Écris d\'où tu viens, où tu habites et avec qui tu pars en avril.',model:'Ik kom uit Frankrijk. Ik woon in … In april verhuis ik naar Nederland met mijn …'},
+   {k:'w',nl:'Mijn passie',fr:'Ma passion',txt:'Écris 3 phrases sur ta passion : '+p1.fr.toLowerCase()+'.',model:'Ik hou van '+p1.nl+'. Dat is gezellig! …'},
+   {k:'o',nl:'Tel tot tien',fr:'Compte jusqu\'à dix',txt:'Compte jusqu\'à dix à voix haute, puis dis ton âge.',model:'een, twee, drie … tien. Ik ben … jaar.'},
+   {k:'w',nl:'Een berichtje',fr:'Un petit message',txt:'Écris un petit message à '+pn+' : bonjour, comment ça va, et une chose que tu aimes ('+p2.fr.toLowerCase()+'). Puis envoie-le par Olvid.',model:'Hoi! Hoe gaat het? Ik hou van '+p2.nl+'. Doei!',share:true},
+   {k:'o',nl:'Mijn presentatie',fr:'Ma présentation',txt:'30 secondes : présente-toi avec tout ce que tu sais cette semaine.',model:'Hallo! Ik heet … Ik ben Frans en ik kom uit … Ik woon in … Ik hou van … Ik leer Nederlands!'}
+  ];
+}
+const LESSON = {
+ pron:[
+  ['g / ch','Raclé au fond de la gorge, comme la jota espagnole.',['goed','graag','acht']],
+  ['ui','Entre « eu » et « aï », lèvres arrondies.',['huis','uit','ui']],
+  ['ij / ei','Comme « aï » (proche de « eille »).',['mijn','wij','ei']],
+  ['eu','Comme « eu » dans « peu ».',['neus','leuk','deur']],
+  ['oe','Comme « ou ».',['goed','boek','hoe']],
+  ['aa / a','« aa » long comme « â », « a » court.',['jaar','naam','man']],
+  ['w','Entre le « v » français et le « w » anglais.',['wij','water','wonen']],
+  ['sch','« s » suivi du « g » raclé.',['school','schoen','Scheveningen']]],
+ bridges:[['drie','three','d = th'],['dank','thank','d = th'],['acht','eight','cht = ght'],['mijn','mine','ij = i'],['goed','good','oe = oo'],['huis','house','ui = ou']],
+ faux:[['kind','enfant','pas « gentil » (EN kind)'],['slim','intelligent','pas « mince » (EN slim)']],
+ cando:['Saluer et prendre congé','Dire mon nom, ma nationalité et d\'où je viens','Demander comment ça va et répondre','Compter jusqu\'à 10 et dire mon âge','Demander de répéter ou de parler plus lentement']
+};
+const IMPREVU = [
+ ['Ton interlocuteur parle trop vite.','Langzamer, alstublieft!'],['Tu n\'as rien compris.','Sorry, ik begrijp het niet. Kunt u dat herhalen?'],
+ ['On te répond en anglais.','Ik leer Nederlands. Mag het in het Nederlands?'],['On te demande ton âge.','Ik ben … jaar.'],
+ ['On te propose un verre.','Ja, graag! / Nee, dank je.'],['Tu dois partir.','Ik moet gaan. Doei!'],
+ ['Tu as oublié son prénom.','Sorry, hoe heet je ook alweer?'],['On te demande si tu es néerlandais(e).','Nee, ik ben Frans. Ik kom uit Frankrijk.']
+];
+const CITIES = [['Maastricht',0],['Roermond',50],['Eindhoven',100],["'s-Hertogenbosch",150],['Utrecht',200]];
+const ETAPE_MAX = 200, NEW_PER_DAY = 8, INTERVALS = [0,1,2,4,7,14];
+
+/* ====================== État et outils ====================== */
+const KEY='gezellig.v1';
+const DEF={v:1,setup:false,me:'',partner:'',passions:[],start:'',rate:0.85,frOn:false,apiKey:'',points:0,log:{},cards:{},partnerBilan:null,drafts:{},defiDone:{},session:{},mission:{},cando:{},newDay:{}};
+let S; try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dkey(new Date());
+const addDays=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return dkey(d)};
+const diffDays=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const dayNum=()=>Math.min(7,Math.max(1,diffDays(S.start||today(),today())+1));
+const nlx=(nl,fr,tag)=>`<${tag||'span'} class="nl" data-fr="${esc(fr)}">${esc(nl)}</${tag||'span'}>`;
+const IC={
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>',
+ check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+ home:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/></svg>',
+ cards:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="13" height="15" rx="2"/><path d="M8 3h11v15"/></svg>',
+ book:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>',
+ us:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',
+ back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+ gear:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ tr:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 3-3 7-6 8M13 21l4-10 4 10M14.5 17h5"/></svg>',
+ mic:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
+};
+const spkBtn=(text,label)=>`<button class="spk" data-action="say" data-t="${esc(text)}" aria-label="${esc(label||'Écouter')}">${IC.spk}</button>`;
+
+/* ====================== Points, série, cartes ====================== */
+function dayLog(k){return S.log[k]||(S.log[k]={cards:false,ecoute:false,defi:false})}
+function markRitual(part){const L=dayLog(today());if(!L[part]){L[part]=true;S.points+=1;toast('+1 point');}save();}
+function streak(){let n=0,k=today();const full=x=>S.log[x]&&S.log[x].cards&&S.log[x].ecoute&&S.log[x].defi;if(!full(k))k=addDays(k,-1);while(full(k)){n++;k=addDays(k,-1)}return n}
+function deck(){const d=BASE.map((c,i)=>({id:'b'+i,nl:c[0],fr:c[1]}));
+  const ps=S.passions.length?S.passions:[];const pc=[];ps.forEach(p=>(PCARDS[p]||[]).forEach((c,i)=>pc.push({id:p+i,nl:c[0],fr:c[1]})));
+  const seen={},out=[];let j=0;d.forEach((c,i)=>{out.push(c);if(i%4===3&&j<pc.length)out.push(pc[j++])});while(j<pc.length)out.push(pc[j++]);
+  return out.filter(c=>{if(seen[c.nl])return false;seen[c.nl]=1;return true});}
+function wordsLearned(){return Object.values(S.cards).filter(c=>c.box>=2).length}
+function buildQueue(){const t=today(),D=deck();const due=D.filter(c=>S.cards[c.id]&&S.cards[c.id].due<=t);
+  const introduced=S.newDay[t]||0;const fresh=D.filter(c=>!S.cards[c.id]).slice(0,Math.max(0,NEW_PER_DAY-introduced));
+  return due.concat(fresh).map(c=>c.id);}
+function rate(id,g){const t=today();let c=S.cards[id];if(!c){c=S.cards[id]={box:0,due:t};S.newDay[t]=(S.newDay[t]||0)+1}
+  if(g===0){c.box=1;c.due=t}else{c.box=Math.min(5,(c.box||0)+(g===2?2:1));c.due=addDays(t,INTERVALS[c.box])}save();}
+
+/* ====================== Voix néerlandaise ====================== */
+let VOICE=null;
+function pickVoice(){if(!('speechSynthesis'in window))return;const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/^nl[-_]NL/i.test(v.lang))||vs.find(v=>/^nl/i.test(v.lang))||null}
+if('speechSynthesis'in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text,onend){if(!('speechSynthesis'in window)){toast('Synthèse vocale indisponible');onend&&onend();return}
+  const u=new SpeechSynthesisUtterance(text.replace(/…/g,'').replace(/·/g,','));u.lang='nl-NL';if(VOICE)u.voice=VOICE;u.rate=S.rate||0.85;
+  u.onend=()=>onend&&onend();u.onerror=()=>onend&&onend();speechSynthesis.speak(u);}
+function stopSpeak(){if('speechSynthesis'in window)speechSynthesis.cancel()}
+
+/* ====================== Enregistrements (stockés sur le téléphone) ====================== */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('gezellig',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function audioPut(k,b){const db=await idb();return new Promise(r=>{const tx=db.transaction('audio','readwrite');tx.objectStore('audio').put(b,k);tx.oncomplete=r})}
+async function audioGet(k){const db=await idb();return new Promise(r=>{const q=db.transaction('audio').objectStore('audio').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
+let REC=null;
+async function recStart(key){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(st);const ch=[];
+  mr.ondataavailable=e=>ch.push(e.data);mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:mr.mimeType||'audio/webm'});await audioPut(key,b);REC=null;render();toast('Enregistrement sauvegardé')};
+  mr.start();REC={mr,key};render()}catch(e){toast('Micro indisponible : autorise-le dans Chrome')}}
+function recStop(){if(REC)REC.mr.stop()}
+async function fillAudio(){for(const el of document.querySelectorAll('audio[data-k]')){const b=await audioGet(el.dataset.k);if(b){el.src=URL.createObjectURL(b);el.classList.remove('hide')}}}
+
+/* ====================== Navigation ====================== */
+let V={tab:'home',screen:null,q:null,qi:0,reveal:false,defiDay:null,fb:null,lt:null,busy:false,quiz:null,imp:null,err:''};
+function go(screen){stopSpeak();V.screen=screen;V.fb=null;V.lt=null;V.err='';render();scrollTo(0,0)}
+function tab(t){stopSpeak();V.tab=t;V.screen=null;render();scrollTo(0,0)}
+let toastT;function toast(m){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');el.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#4A2C1A;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;z-index:20;pointer-events:none;transition:opacity .3s';document.body.appendChild(el)}el.textContent=m;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,1800)}
+
+/* ====================== Écrans ====================== */
+function topbar(title,back){return `<div class="top">${back?`<button class="iconbtn" data-action="back" aria-label="Retour">${IC.back}</button>`:''}<h1>${title}</h1>
+  <button class="iconbtn ${S.frOn?'on':''}" data-action="frtoggle" aria-label="Afficher toutes les traductions" aria-pressed="${S.frOn}">${IC.tr}</button>
+  ${back?'':`<button class="iconbtn" data-action="go" data-s="settings" aria-label="Réglages">${IC.gear}</button>`}</div>`}
+function couplePts(){return S.points+((S.partnerBilan&&S.partnerBilan.p)||0)}
+function routeCard(){const cp=couplePts();const next=CITIES.find(c=>c[1]>cp);
+  return `<div class="route"><p class="tiny mut" style="margin:0;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Étape 1 · Hallo! · Jour ${dayNum()} / 7</p>
+  <h2 style="font-size:20px;margin:4px 0 6px">Km ${cp} sur ${ETAPE_MAX} à deux</h2>
+  <svg id="rt" viewBox="0 0 340 74" width="100%" role="img" aria-label="Itinéraire de Maastricht à Utrecht : ${cp} points sur ${ETAPE_MAX}">
+  <path id="rtp" d="M12 54 C 60 54, 70 18, 120 22 S 200 60, 250 42 S 314 12, 328 16" fill="none" stroke="#F7C9A8" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path id="rtd" d="M12 54 C 60 54, 70 18, 120 22 S 200 60, 250 42 S 314 12, 328 16" fill="none" stroke="#E8601C" stroke-width="5" stroke-linecap="round"/>
+  ${CITIES.map((c,i)=>`<circle class="city" data-f="${c[1]/ETAPE_MAX}" r="7" fill="${cp>=c[1]?'#E8601C':'#FFFFFF'}" stroke="#E8601C" stroke-width="3"/>`).join('')}
+  <circle id="me" r="10" fill="#3F6B2A" stroke="#fff" stroke-width="3"/></svg>
+  <div class="row tiny mut" style="justify-content:space-between;font-weight:700"><span>Maastricht</span><span>Eindhoven</span><span>Utrecht</span></div>
+  ${next?`<p class="small mut" style="margin:6px 0 0">Prochaine ville : <b>${esc(next[0])}</b> dans ${next[1]-cp} km</p>`:'<p class="small" style="margin:6px 0 0"><b>Étape 1 terminée, bravo !</b></p>'}</div>`}
+function drawRoute(){const p=document.getElementById('rtp');if(!p)return;const L=p.getTotalLength(),f=Math.min(1,couplePts()/ETAPE_MAX);
+  document.querySelectorAll('#rt .city').forEach(c=>{const pt=p.getPointAtLength(L*+c.dataset.f);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y)});
+  const pt=p.getPointAtLength(L*f),me=document.getElementById('me');me.setAttribute('cx',pt.x);me.setAttribute('cy',pt.y);
+  const d=document.getElementById('rtd');d.setAttribute('stroke-dasharray',L*f+' '+L);}
+
+function vHome(){const L=dayLog(today()),d=dayNum(),df=defis()[d-1],dl=DIALOGS[dialogForDay(d)];const n=[L.cards,L.ecoute,L.defi].filter(Boolean).length;
+  const step=(k,done,title,sub,act)=>`<button class="step ${done?'done':''}" data-action="go" data-s="${act}"><span class="ck">${done?IC.check:''}</span><span style="flex:1"><span class="lbl" style="display:block;font-weight:700">${title}</span><span class="tiny mut">${sub}</span></span><span class="tiny mut">5 min</span></button>`;
+  return topbar('Hoi '+esc(S.me)+'!')+`<main>${window.top!==window?'<p class="note" style="margin:0">Aperçu : ici, le micro, le partage, l\'export et la correction en ligne sont désactivés. Tout fonctionne une fois l\'appli installée sur ton téléphone.</p>':''}
+  <div class="row"><span class="pill">${S.points} pts</span><span class="pill" style="background:var(--orXL);color:var(--orT)">Série : ${streak()} j</span><span class="small mut" style="margin-left:auto">${n}/3 aujourd'hui</span></div>
+  ${routeCard()}
+  <h2 style="font-size:19px;margin-top:4px">${nlx('Vandaag','Aujourd\'hui')}</h2>
+  ${step('cards',L.cards,'Réviser','Cartes du jour : '+buildQueue().length+' à voir','cards')}
+  ${step('ecoute',L.ecoute,'Écouter et répéter','Dialogue « '+esc(dl.t)+' »','listen')}
+  ${step('defi',L.defi,'Produire','Défi du jour','defi')}
+  <div class="defi on-dark"><p class="tiny" style="margin:0;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:#FFE3CF">Défi du jour ${d} · ${df.k==='o'?'à l\'oral':'à l\'écrit'}</p>
+   <p class="ttl" style="font-size:24px;margin:6px 0">${nlx(df.nl,df.fr)}</p><p style="margin:0 0 14px;line-height:1.45">${esc(df.txt)}</p>
+   <button class="btn wide" style="background:#fff;color:var(--or)" data-action="go" data-s="defi">${L.defi?'Revoir le défi':'C\'est parti'}</button></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="font-size:17px">Cette semaine</h3></div>
+   <div class="row" style="margin-top:10px;flex-wrap:wrap">
+   <button class="btn ${S.session[1]?'ghost':''} small" data-action="go" data-s="session">${S.session[1]?'Session du soir faite':'Session du soir (30 min à deux)'}</button>
+   <button class="btn ghost small" data-action="go" data-s="mission">${S.mission[1]?'Mission accomplie':'Mission réelle'}</button></div></div>
+  </main>`}
+
+function vCards(){if(!V.q){V.q=buildQueue();V.qi=0;V.reveal=false}
+  const D=deck(),byId={};D.forEach(c=>byId[c.id]=c);
+  if(V.qi>=V.q.length){return topbar('Kaarten',!!V.screen)+`<main><div class="card flash"><p class="big">Klaar!</p><p class="mut" style="margin:0">C'est fini pour aujourd'hui.<br>${wordsLearned()} mots solides · ${Object.keys(S.cards).length} vus sur ${D.length}</p>
+   <button class="btn" data-action="tab" data-t="home">Retour à Vandaag</button></div></main>`}
+  const c=byId[V.q[V.qi]];if(!c){V.qi++;return vCards()}const st=S.cards[c.id];
+  return topbar('Kaarten',!!V.screen)+`<main><p class="small mut" style="margin:0">${V.qi+1} / ${V.q.length} ${st?'· révision':'· nouvelle carte'}</p>
+  <div class="bar"><div style="width:${Math.round(V.qi/V.q.length*100)}%"></div></div>
+  <div class="card flash"><div class="row">${spkBtn(c.nl)}<span class="big">${esc(c.nl)}</span></div>
+   ${V.reveal?`<p style="font-size:20px;margin:0;font-weight:700">${esc(c.fr)}</p>`:`<button class="btn line" data-action="reveal">Voir la traduction</button>`}</div>
+  ${V.reveal?`<div class="row"><button class="btn ghost" style="flex:1" data-action="grade" data-g="0">À revoir</button><button class="btn" style="flex:1" data-action="grade" data-g="1">Je savais</button><button class="btn" style="flex:1;background:var(--gr)" data-action="grade" data-g="2">Facile</button></div>`:''}
+  <p class="tiny mut" style="text-align:center">Dis le mot à voix haute avant de retourner la carte.</p></main>`}
+
+function vListen(){const dl=DIALOGS[dialogForDay(dayNum())];
+  return topbar('Écoute',true)+`<main><div class="card"><h2 style="font-size:22px">${nlx(dl.t,dl.fr)}</h2><p class="small mut" style="margin:6px 0 0">${esc(dl.ctx)} Touche une phrase pour la traduction, le haut-parleur pour l'entendre.</p></div>
+  <div class="card">${dl.lines.map((l,i)=>`<div class="lrow" id="ln${i}"><span class="who ${l[0]==='A'?'whoA':'whoB'}">${l[0]}</span><span style="flex:1;font-size:17px;font-weight:600">${nlx(l[1],l[2])}</span>${spkBtn(l[1])}</div>`).join('')}</div>
+  <div class="row"><button class="btn" style="flex:1" data-action="playall">Tout écouter</button><button class="btn ghost" style="flex:1" data-action="shadow">Mode répétition</button></div>
+  <p class="tiny mut" style="margin:0">Mode répétition : chaque phrase est lue, puis un silence te laisse le temps de la répéter à voix haute.</p>
+  <button class="btn wide ${dayLog(today()).ecoute?'ghost':''}" data-action="ecouteDone">${dayLog(today()).ecoute?'Écoute validée':'J\'ai écouté et répété'}</button></main>`}
+
+function vDefi(){const all=defis(),d=V.defiDay||dayNum(),df=all[d-1],key='d'+d,done=S.defiDone[key];
+  const head=`<div class="row" style="justify-content:space-between"><button class="iconbtn" data-action="defiNav" data-d="-1" aria-label="Défi précédent" ${d<=1?'disabled':''}>${IC.back}</button><span class="small mut" style="font-weight:700">Jour ${d} / 7</span><button class="iconbtn" data-action="defiNav" data-d="1" aria-label="Défi suivant" ${d>=7?'disabled':''} style="transform:scaleX(-1)">${IC.back}</button></div>`;
+  let body;
+  if(df.k==='w'){body=`<label class="f" for="dtxt">Ton texte en néerlandais</label><textarea id="dtxt" data-k="${key}" placeholder="${esc(df.model)}">${esc(S.drafts[key]||'')}</textarea>
+   ${V.err?`<p class="err">${esc(V.err)}</p>`:''}
+   <div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="btn" data-action="ltcheck" ${V.busy?'disabled':''}>Vérifier (gratuit)</button>
+   <button class="btn ghost" data-action="claude" ${V.busy?'disabled':''}>${S.apiKey?'Explique-moi (Claude)':'Copier pour Claude'}</button>
+   ${df.share?'<button class="btn line" data-action="shareTxt">Envoyer (Olvid…)</button>':''}</div>
+   ${V.busy?'<p class="small mut">Correction en cours…</p>':''}
+   ${V.lt?V.lt:''}${V.fb?`<div class="fb" style="margin-top:10px"></div>`:''}`}
+  else{const rec=REC&&REC.key===key;body=`<div class="row" style="margin-top:6px"><button class="btn ${rec?'':'ghost'}" style="flex:1" data-action="${rec?'recStop':'recStart'}" data-k="${key}">${IC.mic} ${rec?'Arrêter':'Enregistrer'}</button>${spkBtn(df.model,'Écouter le modèle')}</div>
+   <audio controls class="hide" data-k="${key}" style="width:100%;margin-top:10px"></audio>`}
+  return topbar('Défi',true)+`<main>${head}<div class="defi on-dark"><p class="ttl" style="font-size:26px;margin:0 0 6px">${nlx(df.nl,df.fr)}</p><p style="margin:0;line-height:1.45">${esc(df.txt)}</p></div>
+  <div class="card"><p class="small mut" style="margin:0 0 4px;font-weight:700">Modèle (touche-le pour la traduction)</p><div class="row">${nlx(df.model,'Adapte le modèle à toi : remplace les « … » par tes informations.','p')}${spkBtn(df.model)}</div></div>
+  <div class="card">${body}</div>
+  <button class="btn wide ${done?'ghost':''}" data-action="defiDone" data-k="${key}">${done?'Défi validé':'Valider le défi'}</button>
+  <p class="tiny mut">Correction gratuite par <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> (connexion requise).</p></main>`}
+
+function vLesson(){const P=LESSON;
+  return topbar('Les · semaine 1',!!V.screen)+`<main>
+  <div class="card"><h2 style="font-size:20px">Prononciation</h2><p class="small mut">Les 8 sons qui font la différence. Écoute, puis répète chaque mot.</p>
+  ${P.pron.map(p=>`<div class="lrow"><div style="flex:1"><b style="font-size:18px">${esc(p[0])}</b><div class="small mut">${esc(p[1])}</div><div class="row" style="flex-wrap:wrap;margin-top:6px">${p[2].map(w=>`<button class="chip" data-action="say" data-t="${esc(w)}">${esc(w)}</button>`).join('')}</div></div></div>`).join('')}</div>
+  <div class="card"><h2 style="font-size:20px">${nlx('zijn & hebben','être & avoir')}</h2><p class="small mut">Comme en anglais : <i>is</i> = is, <i>hebben</i> ≈ have.</p>
+  <table class="tbl"><tr><th>zijn (être)</th><th>hebben (avoir)</th></tr>
+  ${[['ik ben','ik heb'],['jij bent','jij hebt'],['hij/zij is','hij/zij heeft'],['wij zijn','wij hebben'],['jullie zijn','jullie hebben'],['zij zijn','zij hebben']].map(r=>`<tr><td><button class="chip" data-action="say" data-t="${r[0]}">${r[0]}</button></td><td><button class="chip" data-action="say" data-t="${r[1]}">${r[1]}</button></td></tr>`).join('')}</table>
+  <p class="note" style="margin-top:10px"><b>La question, c'est le verbe d'abord</b> — comme <i>Are you French?</i><br>${nlx('Ben jij Frans?','Tu es français ?')} · ${nlx('Kom jij uit Frankrijk?','Tu viens de France ?')}<br><span class="tiny">Avec « jij », le -t tombe quand le verbe passe devant : jij komt → kom jij?</span></p></div>
+  <div class="card"><h2 style="font-size:20px">Ponts avec l'anglais</h2><table class="tbl">${P.bridges.map(b=>`<tr><td><b>${b[0]}</b></td><td>${b[1]}</td><td class="mut small">${b[2]}</td></tr>`).join('')}</table></div>
+  <div class="card"><h2 style="font-size:20px">Faux amis</h2><table class="tbl">${P.faux.map(b=>`<tr><td><b>${b[0]}</b></td><td>${b[1]}</td><td class="mut small">${b[2]}</td></tr>`).join('')}</table></div>
+  <div class="card"><h2 style="font-size:20px">La phrase-bouclier</h2><p class="small mut">Quand on te répond en anglais :</p><div class="row">${nlx('Ik leer Nederlands. Mag het in het Nederlands?','J\'apprends le néerlandais. On peut parler néerlandais ?','b')}${spkBtn('Ik leer Nederlands. Mag het in het Nederlands?')}</div></div>
+  <div class="card"><h2 style="font-size:20px">Je sais faire</h2>${P.cando.map((c,i)=>`<label class="lrow" style="align-items:center"><input type="checkbox" data-action="cando" data-i="${i}" ${S.cando['1-'+i]?'checked':''} style="width:24px;height:24px;accent-color:#C2410C"> <span>${esc(c)}</span></label>`).join('')}</div>
+  </main>`}
+
+function vUs(){const pb=S.partnerBilan;
+  return topbar('Wij',!!V.screen)+`<main>
+  <div class="row"><div class="card" style="flex:1"><p class="small mut" style="margin:0">${esc(S.me)}</p><p class="ttl" style="font-size:24px;margin:4px 0 0">${S.points} pts</p><p class="tiny mut" style="margin:2px 0 0">${wordsLearned()} mots · série ${streak()} j</p></div>
+  <div class="card" style="flex:1"><p class="small mut" style="margin:0">${esc(S.partner||(pb&&pb.n)||'Partenaire')}</p><p class="ttl" style="font-size:24px;margin:4px 0 0">${pb?pb.p+' pts':'—'}</p><p class="tiny mut" style="margin:2px 0 0">${pb?pb.w+' mots · reçu le '+new Date(pb.t).toLocaleDateString('fr-FR'):'Aucun bilan reçu'}</p></div></div>
+  ${routeCard()}
+  <div class="card"><h3 style="font-size:17px">Partager ma progression</h3><p class="small mut">Envoie ton bilan par Olvid. ${esc(S.partner||'Ton/ta partenaire')} le colle dans son appli pour mettre à jour la carte commune.</p>
+   <button class="btn wide" data-action="shareBilan">Envoyer mon bilan</button>
+   <label class="f" for="pcode">Coller le bilan reçu</label><textarea id="pcode" style="min-height:80px" placeholder="Colle ici le message reçu (il contient un code GZ1.)"></textarea>
+   ${V.err?`<p class="err">${esc(V.err)}</p>`:''}<button class="btn ghost wide" style="margin-top:8px" data-action="importBilan">Mettre à jour</button></div>
+  <div class="card"><h3 style="font-size:17px">Capsule temporelle</h3><p class="small mut">Enregistre-toi 1 minute en néerlandais aujourd'hui. Tu la réécouteras en semaine 8 et 15 pour entendre tes progrès.</p>
+   <button class="btn ${REC&&REC.key==='cap1'?'':'ghost'} wide" data-action="${REC&&REC.key==='cap1'?'recStop':'recStart'}" data-k="cap1">${IC.mic} ${REC&&REC.key==='cap1'?'Arrêter':'Capsule semaine 1'}</button>
+   <audio controls class="hide" data-k="cap1" style="width:100%;margin-top:10px"></audio></div></main>`}
+
+function vSession(){const q=V.quiz;let quiz='';
+  if(q){if(q.i>=q.ids.length){quiz=`<p class="ttl" style="font-size:20px">Résultat : ${esc(S.me)} ${q.a} — ${esc(S.partner||'Partenaire')} ${q.b}</p><button class="btn ghost" data-action="quizStart">Rejouer</button>`}
+   else{const D=deck(),c=D.find(x=>x.id===q.ids[q.i]);quiz=`<p class="small mut" style="margin:0">Question ${q.i+1}/10 · Qui le dit en premier en néerlandais ?</p><p class="ttl" style="font-size:22px;margin:8px 0">${esc(c.fr)}</p>
+    ${q.rev?`<div class="row">${spkBtn(c.nl)}<b style="font-size:20px">${esc(c.nl)}</b></div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn small" data-action="quizPt" data-w="a">${esc(S.me)} +1</button><button class="btn small" data-action="quizPt" data-w="b">${esc(S.partner||'Partenaire')} +1</button><button class="btn line small" data-action="quizPt" data-w="">Personne</button></div>`:`<button class="btn line" data-action="quizRev">Voir la réponse</button>`}`}}
+  else quiz='<button class="btn" data-action="quizStart">Lancer le quiz (10 questions)</button>';
+  return topbar('Session du soir',true)+`<main><div class="card"><p class="small mut" style="margin:0">30 minutes, à deux, toujours le même déroulé.</p></div>
+  <div class="card"><h3 style="font-size:18px">1. ${nlx('Opwarmen','Échauffement')} · 5 min</h3><p class="small mut">Quiz éclair : le français s'affiche, le premier qui dit la phrase en néerlandais marque le point.</p>${quiz}</div>
+  <div class="card"><h3 style="font-size:18px">2. ${nlx('Nieuw','Nouveau')} · 10 min</h3><p class="small mut">Lisez ensemble la leçon : prononciation, <i>zijn</i> et <i>hebben</i>, la question verbe d'abord.</p><button class="btn ghost" data-action="tab" data-t="lesson">Ouvrir la leçon</button></div>
+  <div class="card"><h3 style="font-size:18px">3. ${nlx('Spelen','Jouer')} · 10 min</h3><p class="small mut">Jeu de rôle « Op een feestje » (à une fête) : l'un joue Sanne, l'autre se présente. Tirez une carte imprévu toutes les 2 minutes.</p>
+   ${V.imp!=null?`<div class="note"><b>${esc(IMPREVU[V.imp][0])}</b><br><span class="row" style="margin-top:6px">${nlx(IMPREVU[V.imp][1],'Réponse possible')}${spkBtn(IMPREVU[V.imp][1])}</span></div>`:''}
+   <button class="btn" style="margin-top:10px" data-action="imprevu">Tirer une carte imprévu</button></div>
+  <div class="card"><h3 style="font-size:18px">4. ${nlx('Afsluiten','Conclure')} · 5 min</h3><p class="small mut">Cochez vos « je sais faire » dans la leçon, puis choisissez quand faire la mission réelle.</p>
+   <button class="btn wide ${S.session[1]?'ghost':''}" data-action="sessionDone">${S.session[1]?'Session validée (+3)':'Valider la session (+3 points)'}</button></div></main>`}
+
+function vMission(){return topbar('Mission réelle',true)+`<main><div class="defi on-dark"><p class="ttl" style="font-size:24px;margin:0 0 6px">${nlx('Stel je voor in 30 seconden','Présente-toi en 30 secondes')}</p>
+  <p style="margin:0;line-height:1.45">Envoie un message vocal ou une vidéo de 30 secondes pour te présenter en néerlandais : à ta famille néerlandaise ou à ${esc(S.partner||'ton/ta partenaire')}. Nom, nationalité, d'où tu viens, ce que tu aimes.</p></div>
+  <div class="card"><p class="small mut" style="margin:0 0 6px">Exemple</p><div class="row">${nlx('Hallo! Ik heet … Ik ben Frans en ik kom uit Frankrijk. In april verhuis ik naar Nederland. Ik leer Nederlands!','Bonjour ! Je m\'appelle … Je suis français(e) et je viens de France. En avril je déménage aux Pays-Bas. J\'apprends le néerlandais !','p')}${spkBtn('Hallo! Ik heet … Ik ben Frans en ik kom uit Frankrijk. In april verhuis ik naar Nederland. Ik leer Nederlands!')}</div></div>
+  <button class="btn wide ${S.mission[1]?'ghost':''}" data-action="missionDone">${S.mission[1]?'Mission accomplie (+5)':'Mission accomplie (+5 points)'}</button></main>`}
+
+function passionChips(){return `<div class="chips">${Object.entries(PASSIONS).map(([k,p])=>`<button class="chip ${S.passions.includes(k)?'on':''}" data-action="passion" data-p="${k}" aria-pressed="${S.passions.includes(k)}">${esc(p.fr)}</button>`).join('')}</div>`}
+function vSetup(){return `<main style="padding-top:28px"><h1 style="font-size:34px">${nlx('Welkom!','Bienvenue !')}</h1>
+  <p class="mut">Trois questions et c'est parti. Tout reste sur ce téléphone.</p>
+  <div class="card"><label class="f" for="sme">Comment veux-tu être appelé(e) ?</label><input type="text" id="sme" value="${esc(S.me)}" autocomplete="off">
+  <label class="f" for="spa">Prénom de ton/ta partenaire d'apprentissage</label><input type="text" id="spa" value="${esc(S.partner)}" autocomplete="off">
+  <label class="f" for="sst">Premier jour de la semaine 1</label><input type="date" id="sst" value="${esc(S.start||today())}">
+  <p class="f">Tes passions (2 à 4) : elles personnalisent tes mots et tes défis.</p>${passionChips()}
+  ${V.err?`<p class="err">${esc(V.err)}</p>`:''}</div>
+  <button class="btn wide" data-action="setupDone">Commencer</button></main>`}
+function vSettings(){const nlOk=!!VOICE;return topbar('Réglages',true)+`<main>
+  <div class="card"><label class="f" for="sme">Ton nom dans l'appli</label><input type="text" id="sme" value="${esc(S.me)}">
+  <label class="f" for="spa">Partenaire</label><input type="text" id="spa" value="${esc(S.partner)}">
+  <label class="f" for="sst">Premier jour de la semaine 1</label><input type="date" id="sst" value="${esc(S.start)}">
+  <p class="f">Passions</p>${passionChips()}<button class="btn wide" style="margin-top:12px" data-action="saveSettings">Enregistrer</button></div>
+  <div class="card"><h3 style="font-size:17px">Voix néerlandaise</h3><p class="small ${nlOk?'mut':'err'}">${nlOk?'Voix trouvée : '+esc(VOICE.name):'Aucune voix néerlandaise détectée. Sur Android : Paramètres › Système › Langues › Synthèse vocale › Moteur Google › Installer les données vocales › Nederlands (Nederland).'}</p>
+  <label class="f" for="srate">Vitesse : <span id="ratev">${S.rate}</span></label><input type="range" id="srate" min="0.6" max="1.1" step="0.05" value="${S.rate}" style="width:100%;accent-color:#C2410C">
+  <button class="btn ghost" style="margin-top:8px" data-action="say" data-t="Hallo! Goedemorgen. Hoe gaat het met jou?">Tester la voix</button></div>
+  <div class="card"><h3 style="font-size:17px">Correction par Claude (facultatif)</h3><p class="small mut">Colle ta clé API Anthropic : elle reste uniquement sur ce téléphone. Sans clé, le bouton copie ton texte pour le coller dans l'appli Claude.</p>
+  <input type="password" id="skey" value="${esc(S.apiKey)}" placeholder="sk-ant-…" autocomplete="off"><button class="btn ghost" style="margin-top:8px" data-action="saveKey">Enregistrer la clé</button></div>
+  <div class="card"><h3 style="font-size:17px">Sauvegarde</h3><p class="small mut">Garde une copie de ta progression (les enregistrements audio n'y sont pas inclus).</p>
+  <div class="row" style="flex-wrap:wrap"><button class="btn ghost" data-action="exportData">Exporter</button><label class="btn line" style="display:inline-flex;align-items:center">Importer<input type="file" id="ifile" accept="application/json" class="hide"></label></div></div>
+  ${window.__install?'<button class="btn wide" data-action="install">Installer l\'appli sur l\'écran d\'accueil</button>':''}
+  <p class="tiny mut">Gezellig! · semaine 1 · version 1</p></main>`}
+
+function nav(){const t=(k,ic,l)=>`<button class="${V.tab===k&&!V.screen?'act':''}" data-action="tab" data-t="${k}" ${V.tab===k&&!V.screen?'aria-current="page"':''}>${ic}${l}</button>`;
+  return `<nav class="tabs">${t('home',IC.home,'Vandaag')}${t('cards',IC.cards,'Kaarten')}${t('lesson',IC.book,'Les')}${t('us',IC.us,'Wij')}</nav>`}
+
+const app=document.getElementById('app');
+function render(){document.body.classList.toggle('fr-on',!!S.frOn);let h;
+  if(!S.setup)h=vSetup();
+  else if(V.screen){h=({cards:vCards,listen:vListen,defi:vDefi,session:vSession,mission:vMission,settings:vSettings,lesson:vLesson})[V.screen]()+nav()}
+  else h=({home:vHome,cards:vCards,lesson:vLesson,us:vUs})[V.tab]()+nav();
+  app.innerHTML=h;drawRoute();fillAudio();
+  const fb=document.querySelector('.fb');if(fb&&V.fb)fb.textContent=V.fb;
+  const r=document.getElementById('srate');if(r)r.oninput=()=>{S.rate=+r.value;document.getElementById('ratev').textContent=r.value;save()};
+  const f=document.getElementById('ifile');if(f)f.onchange=importData;}
+
+/* ====================== Actions ====================== */
+function readProfile(){const me=document.getElementById('sme').value.trim(),pa=document.getElementById('spa').value.trim(),st=document.getElementById('sst').value;
+  if(!me){V.err='Indique comment tu veux être appelé(e).';return false}if(!S.passions.length){V.err='Choisis au moins une passion.';return false}
+  S.me=me;S.partner=pa;S.start=st||today();V.err='';save();return true}
+const A={
+ tab:d=>{if(d.t==='cards'){V.q=null}tab(d.t)},
+ go:d=>{if(d.s==='cards')V.q=null;if(d.s==='defi')V.defiDay=null;go(d.s)},
+ back:()=>{V.screen=null;stopSpeak();render()},
+ frtoggle:()=>{S.frOn=!S.frOn;save();render()},
+ say:d=>{stopSpeak();speak(d.t)},
+ reveal:()=>{V.reveal=true;render()},
+ grade:d=>{const id=V.q[V.qi];rate(id,+d.g);if(+d.g===0&&!V.q.slice(V.qi+1).includes(id))V.q.push(id);V.qi++;V.reveal=false;if(V.qi>=V.q.length)markRitual('cards');render()},
+ playall:()=>{stopSpeak();const ls=DIALOGS[dialogForDay(dayNum())].lines;let i=0;const nx=()=>{if(i<ls.length){hl(i);speak(ls[i++][1],nx)}else hl(-1)};nx()},
+ shadow:()=>{stopSpeak();const ls=DIALOGS[dialogForDay(dayNum())].lines;let i=0;const nx=()=>{if(i<ls.length){const t=ls[i][1];hl(i++);speak(t,()=>setTimeout(nx,900+t.length*75))}else hl(-1)};nx()},
+ ecouteDone:()=>{markRitual('ecoute');render()},
+ defiNav:d=>{V.defiDay=Math.min(7,Math.max(1,(V.defiDay||dayNum())+ +d.d));V.fb=null;V.lt=null;V.err='';render()},
+ defiDone:d=>{const df=defis()[(V.defiDay||dayNum())-1];if(df.k==='w'&&!(S.drafts[d.k]||'').trim()){V.err='Écris d\'abord ton texte.';render();return}
+   S.defiDone[d.k]=true;markRitual('defi');render()},
+ ltcheck:async()=>{const t=(S.drafts['d'+(V.defiDay||dayNum())]||'').trim();if(!t){V.err='Écris d\'abord ton texte.';render();return}
+   V.busy=true;V.err='';render();try{const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:t,language:'nl'})});
+   const j=await r.json();const m=j.matches||[];V.lt=m.length?`<div class="note" style="margin-top:10px"><b>${m.length} point(s) à revoir</b>${m.slice(0,8).map(x=>`<div style="margin-top:6px">« ${esc(t.substr(x.offset,x.length))} » → <b>${esc((x.replacements||[]).slice(0,3).map(r=>r.value).join(', ')||'?')}</b><div class="tiny mut">${esc(x.message)}</div></div>`).join('')}</div>`:'<div class="fb" style="margin-top:10px">Aucune faute détectée. Goed zo!</div>'}
+   catch(e){V.err='Vérification impossible : es-tu connecté(e) à internet ?'}V.busy=false;render()},
+ claude:async()=>{const d=V.defiDay||dayNum(),df=defis()[d-1],t=(S.drafts['d'+d]||'').trim();if(!t){V.err='Écris d\'abord ton texte.';render();return}
+   const prompt=`Tu es un professeur de néerlandais bienveillant. Ton élève est un adulte francophone débutant (niveau A1, semaine 1). Consigne : ${df.txt}\nVoici son texte en néerlandais :\n"""${t}"""\nRéponds en français, en 120 mots maximum, avec ce format :\nVersion corrigée : …\nCorrections : 1 à 3 points expliqués simplement, en citant le mot fautif.\nBravo : un encouragement court et concret.\nSi le texte est déjà correct, dis-le et propose une tournure un peu plus naturelle.`;
+   if(!S.apiKey){try{await navigator.clipboard.writeText(prompt);toast('Copié : colle-le dans Claude')}catch(e){}window.open('https://claude.ai/new','_blank');return}
+   V.busy=true;V.err='';render();try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':S.apiKey,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:600,messages:[{role:'user',content:prompt}]})});
+   const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);V.fb=(j.content||[]).map(c=>c.text||'').join('\n').trim()}
+   catch(e){V.err='Correction Claude impossible ('+e.message+'). Vérifie la connexion et la clé dans les réglages.'}V.busy=false;render()},
+ shareTxt:async()=>{const t=(S.drafts['d'+(V.defiDay||dayNum())]||'').trim();if(!t){V.err='Écris d\'abord ton message.';render();return}shareText(t)},
+ recStart:d=>recStart(d.k), recStop:()=>recStop(),
+ cando:(d,el)=>{S.cando['1-'+d.i]=el.checked;save()},
+ quizStart:()=>{const D=deck().filter(c=>c.id[0]==='b');const ids=D.sort(()=>Math.random()-.5).slice(0,10).map(c=>c.id);V.quiz={ids,i:0,a:0,b:0,rev:false};render()},
+ quizRev:()=>{V.quiz.rev=true;render()},
+ quizPt:d=>{if(d.w)V.quiz[d.w]++;V.quiz.i++;V.quiz.rev=false;render()},
+ imprevu:()=>{let n;do{n=Math.floor(Math.random()*IMPREVU.length)}while(n===V.imp&&IMPREVU.length>1);V.imp=n;render()},
+ sessionDone:()=>{if(!S.session[1]){S.session[1]=true;S.points+=3;save();toast('+3 points')}render()},
+ missionDone:()=>{if(!S.mission[1]){S.mission[1]=true;S.points+=5;save();toast('+5 points')}render()},
+ passion:d=>{const i=S.passions.indexOf(d.p);if(i>=0)S.passions.splice(i,1);else if(S.passions.length<4)S.passions.push(d.p);else toast('4 passions maximum');
+   const keep=['sme','spa','sst'].map(id=>{const e=document.getElementById(id);return e&&e.value});save();render();['sme','spa','sst'].forEach((id,k)=>{const e=document.getElementById(id);if(e&&keep[k]!=null)e.value=keep[k]})},
+ setupDone:()=>{if(!readProfile()){render();return}S.setup=true;save();V.tab='home';render()},
+ saveSettings:()=>{if(readProfile())toast('Enregistré');render()},
+ saveKey:()=>{S.apiKey=document.getElementById('skey').value.trim();save();toast(S.apiKey?'Clé enregistrée':'Clé supprimée')},
+ shareBilan:()=>{const b={n:S.me,p:S.points,s:streak(),w:wordsLearned(),t:Date.now()};const code='GZ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(b))));
+   shareText(`Gezellig! — bilan de ${S.me}\n${b.p} pts · série ${b.s} j · ${b.w} mots\nCode à coller dans l'appli : ${code}`)},
+ importBilan:()=>{const v=document.getElementById('pcode').value;const m=v.match(/GZ1\.([A-Za-z0-9+/=]+)/);
+   if(!m){V.err='Aucun code GZ1. trouvé dans le texte collé.';render();return}
+   try{const b=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(typeof b.p!=='number')throw 0;S.partnerBilan={n:String(b.n||''),p:Math.max(0,Math.round(b.p)),s:+b.s||0,w:+b.w||0,t:+b.t||Date.now()};V.err='';save();toast('Carte commune mise à jour')}
+   catch(e){V.err='Code illisible : recopie tout le message reçu.'}render()},
+ exportData:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='gezellig-sauvegarde-'+today()+'.json';a.click()},
+ install:async()=>{const p=window.__install;if(p){p.prompt();window.__install=null;render()}}
+};
+function hl(i){document.querySelectorAll('.lrow[id^=ln]').forEach((el,k)=>el.style.background=k===i?'var(--orXL)':'')}
+async function shareText(t){if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t);toast('Copié : colle-le dans Olvid')}catch(e){toast('Partage indisponible')}}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.v!==1)throw 0;S=Object.assign({},DEF,d);save();toast('Sauvegarde restaurée');render()}catch(x){toast('Fichier invalide')}};r.readAsText(f)}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-action]');
+  if(t&&!(t.tagName==='INPUT'&&t.type==='checkbox')){e.preventDefault();A[t.dataset.action]&&A[t.dataset.action](t.dataset,t);return}
+  const n=e.target.closest('.nl');if(n&&!S.frOn)n.classList.toggle('show')});
+document.addEventListener('change',e=>{const t=e.target;if(t.matches('input[type=checkbox][data-action]'))A[t.dataset.action](t.dataset,t)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dtxt'){S.drafts[t.dataset.k]=t.value;save()}});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__install=e});
+if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+render();
+</script>
+</body>
+</html>
