@@ -1,7 +1,8 @@
 // Gezellig! — service worker : l'appli fonctionne hors connexion.
-// Changer VERSION à chaque mise en ligne d'une nouvelle version.
-const VERSION = 'gezellig-s1-v2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+// Changer VERSION à chaque mise en ligne, et ajouter chaque nouveau fichier de semaine à SHELL.
+const VERSION = 'gezellig-v4.1-s2';
+const SHELL = ['./', './index.html', './app.js', './weeks/semaine-01.js', './weeks/semaine-02.js',
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -22,7 +23,6 @@ self.addEventListener('fetch', (e) => {
   const isShell = url.origin === location.origin;
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!isShell && !isFont) return;
-  // Réponse immédiate depuis le cache, mise à jour en arrière-plan quand il y a du réseau.
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
       const cached = await cache.match(req, { ignoreSearch: isShell });
