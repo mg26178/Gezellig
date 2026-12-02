@@ -167,12 +167,14 @@ const IMPREVU = [
  ['On te propose un verre.','Ja, graag! / Nee, dank je.'],['Tu dois partir.','Ik moet gaan. Doei!'],
  ['Tu as oublié son prénom.','Sorry, hoe heet je ook alweer?'],['On te demande si tu es néerlandais(e).','Nee, ik ben Frans. Ik kom uit Frankrijk.']
 ];
-const CITIES = [['Maastricht',0],['Roermond',50],['Eindhoven',100],["'s-Hertogenbosch",150],['Utrecht',200]];
-const ETAPE_MAX = 200, NEW_PER_DAY = 8, INTERVALS = [0,1,2,4,7,14];
+// Itinéraire réel Maastricht → Amsterdam le long de l'axe A2 / ligne de train (km approximatifs depuis Maastricht).
+const CITIES = [['Maastricht',0],['Sittard',25],['Roermond',50],['Weert',75],['Eindhoven',100],['Den Bosch',135],['Utrecht',185],['Amsterdam',215]];
+const ROUTE_KM = 215, ROUTE_PTS = 800; // 800 points à deux ≈ 15 semaines bien suivies
+const NEW_PER_DAY = 8, INTERVALS = [0,1,2,4,7,14];
 
 /* ====================== État et outils ====================== */
 const KEY='gezellig.v1';
-const DEF={v:1,setup:false,me:'',partner:'',passions:[],start:'',rate:0.85,frOn:false,apiKey:'',points:0,log:{},cards:{},partnerBilan:null,drafts:{},defiDone:{},session:{},mission:{},cando:{},newDay:{}};
+const DEF={v:1,setup:false,me:'',partner:'',passions:[],start:'',rate:0.85,frOn:false,apiKey:'',points:0,waffles:0,wDefi:{},log:{},cards:{},partnerBilan:null,drafts:{},defiDone:{},session:{},mission:{},cando:{},newDay:{}};
 let S; try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -210,7 +212,7 @@ function buildQueue(){const t=today(),D=deck();const due=D.filter(c=>S.cards[c.i
   const introduced=S.newDay[t]||0;const fresh=D.filter(c=>!S.cards[c.id]).slice(0,Math.max(0,NEW_PER_DAY-introduced));
   return due.concat(fresh).map(c=>c.id);}
 function rate(id,g){const t=today();let c=S.cards[id];if(!c){c=S.cards[id]={box:0,due:t};S.newDay[t]=(S.newDay[t]||0)+1}
-  if(g===0){c.box=1;c.due=t}else{c.box=Math.min(5,(c.box||0)+(g===2?2:1));c.due=addDays(t,INTERVALS[c.box])}save();}
+  if(g===0){c.box=1;c.due=addDays(t,1)}else{c.box=Math.min(5,(c.box||0)+(g===2?2:1));c.due=addDays(t,INTERVALS[c.box])}save();}
 
 /* ====================== Voix néerlandaise ====================== */
 let VOICE=null;
@@ -219,7 +221,14 @@ if('speechSynthesis'in window){pickVoice();speechSynthesis.onvoiceschanged=pickV
 function speak(text,onend){if(!('speechSynthesis'in window)){toast('Synthèse vocale indisponible');onend&&onend();return}
   const u=new SpeechSynthesisUtterance(text.replace(/…/g,'').replace(/·/g,','));u.lang='nl-NL';if(VOICE)u.voice=VOICE;u.rate=S.rate||0.85;
   u.onend=()=>onend&&onend();u.onerror=()=>onend&&onend();speechSynthesis.speak(u);}
-function stopSpeak(){if('speechSynthesis'in window)speechSynthesis.cancel()}
+let PLAY=null; // lecture en cours dans l'écoute : {mode:'all'|'shadow', timer}
+function stopSpeak(){if(PLAY){clearTimeout(PLAY.timer);PLAY=null}if('speechSynthesis'in window)speechSynthesis.cancel()}
+function playDialog(mode){const was=PLAY&&PLAY.mode;stopSpeak();hl(-1);if(was===mode){render();return}
+  const ls=DIALOGS[dialogForDay(dayNum())].lines,me={mode,timer:null};PLAY=me;let i=0;render();
+  const nx=()=>{if(PLAY!==me)return;if(i>=ls.length){PLAY=null;hl(-1);render();return}const t=ls[i][1];hl(i++);
+    speak(t,()=>{if(PLAY!==me)return;me.timer=setTimeout(nx,mode==='shadow'?900+t.length*75:250)})};nx()}
+const WAFFLE=(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1F4E8C"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="#9DB8E0" stroke-width="1"/><path d="M5 9.5h14M4.5 14.5h15M9.5 4.5v15M14.5 4.5v15" stroke="#9DB8E0" stroke-width="1.2"/></svg>`;
+function addWaffle(n,msg){S.waffles=(S.waffles||0)+n;save();toast(msg||('+'+n+' stroopwafel'+(n>1?'s':'')))}
 
 /* ====================== Enregistrements (stockés sur le téléphone) ====================== */
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('gezellig',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -243,28 +252,37 @@ function topbar(title,back){return `<div class="top">${back?`<button class="icon
   <button class="iconbtn ${S.frOn?'on':''}" data-action="frtoggle" aria-label="Afficher toutes les traductions" aria-pressed="${S.frOn}">${IC.tr}</button>
   ${back?'':`<button class="iconbtn" data-action="go" data-s="settings" aria-label="Réglages">${IC.gear}</button>`}</div>`}
 function couplePts(){return S.points+((S.partnerBilan&&S.partnerBilan.p)||0)}
-function routeCard(){const cp=couplePts();const next=CITIES.find(c=>c[1]>cp);
-  return `<div class="route"><p class="tiny mut" style="margin:0;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Étape 1 · Hallo! · Jour ${dayNum()} / 7</p>
-  <h2 style="font-size:20px;margin:4px 0 6px">Km ${cp} sur ${ETAPE_MAX} à deux</h2>
-  <svg id="rt" viewBox="0 0 340 74" width="100%" role="img" aria-label="Itinéraire de Maastricht à Utrecht : ${cp} points sur ${ETAPE_MAX}">
-  <path id="rtp" d="M12 54 C 60 54, 70 18, 120 22 S 200 60, 250 42 S 314 12, 328 16" fill="none" stroke="#F7C9A8" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>
-  <path id="rtd" d="M12 54 C 60 54, 70 18, 120 22 S 200 60, 250 42 S 314 12, 328 16" fill="none" stroke="#E8601C" stroke-width="5" stroke-linecap="round"/>
-  ${CITIES.map((c,i)=>`<circle class="city" data-f="${c[1]/ETAPE_MAX}" r="7" fill="${cp>=c[1]?'#E8601C':'#FFFFFF'}" stroke="#E8601C" stroke-width="3"/>`).join('')}
-  <circle id="me" r="10" fill="#3F6B2A" stroke="#fff" stroke-width="3"/></svg>
-  <div class="row tiny mut" style="justify-content:space-between;font-weight:700"><span>Maastricht</span><span>Eindhoven</span><span>Utrecht</span></div>
-  ${next?`<p class="small mut" style="margin:6px 0 0">Prochaine ville : <b>${esc(next[0])}</b> dans ${next[1]-cp} km</p>`:'<p class="small" style="margin:6px 0 0"><b>Étape 1 terminée, bravo !</b></p>'}</div>`}
-function drawRoute(){const p=document.getElementById('rtp');if(!p)return;const L=p.getTotalLength(),f=Math.min(1,couplePts()/ETAPE_MAX);
+const kmOf=cp=>Math.round(Math.min(ROUTE_PTS,cp)*ROUTE_KM/ROUTE_PTS);
+function routeCard(){const cp=couplePts(),km=kmOf(cp),next=CITIES.find(c=>c[1]>km);
+  const ptsTo=next?Math.max(1,Math.ceil(next[1]*ROUTE_PTS/ROUTE_KM)-cp):0;
+  return `<div class="route"><p class="tiny mut" style="margin:0;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Semaine 1 · Hallo! · Jour ${dayNum()} / 7</p>
+  <h2 style="font-size:20px;margin:4px 0 6px">Km ${km} sur ${ROUTE_KM} vers Amsterdam</h2>
+  <svg id="rt" viewBox="0 0 340 100" width="100%" role="img" aria-label="Itinéraire Maastricht–Amsterdam : ${km} km sur ${ROUTE_KM}">
+  <path id="rtp" d="M14 78 C 50 80, 60 50, 95 52 S 140 82, 175 66 S 215 30, 250 40 S 300 62, 326 22" fill="none" stroke="#F7C9A8" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path id="rtd" d="M14 78 C 50 80, 60 50, 95 52 S 140 82, 175 66 S 215 30, 250 40 S 300 62, 326 22" fill="none" stroke="#E8601C" stroke-width="5" stroke-linecap="round"/>
+  ${CITIES.map(c=>`<circle class="city" data-f="${c[1]/ROUTE_KM}" r="6" fill="${km>=c[1]?'#E8601C':'#FFFFFF'}" stroke="#E8601C" stroke-width="3"/>`).join('')}
+  <text id="rtn" font-size="12" font-weight="700" fill="#7A5A44" text-anchor="middle">${next?esc(next[0]):''}</text>
+  <circle id="me" r="9" fill="#3F6B2A" stroke="#fff" stroke-width="3"/></svg>
+  <div class="row tiny mut" style="justify-content:space-between;font-weight:700"><span>Maastricht</span><span>Amsterdam</span></div>
+  ${next?`<p class="small mut" style="margin:6px 0 0">Prochaine ville : <b>${esc(next[0])}</b> dans ${next[1]-km} km (≈ ${ptsTo} points à deux)</p>`:'<p class="small" style="margin:6px 0 0"><b>Welkom in Amsterdam! Itinéraire terminé.</b></p>'}
+  <details style="margin-top:6px"><summary class="small">Les 8 villes-étapes</summary>
+  <table class="tbl small">${CITIES.map(c=>`<tr><td>${km>=c[1]?'✓':''}</td><td>${esc(c[0])}</td><td class="mut" style="text-align:right">${c[1]} km</td></tr>`).join('')}</table>
+  <p class="tiny mut">Le trajet suit l'axe réel Maastricht–Amsterdam (autoroute A2 et ligne de train). Chaque point gagné à deux fait avancer d'environ 0,27 km.</p></details></div>`}
+function drawRoute(){const p=document.getElementById('rtp');if(!p)return;const L=p.getTotalLength(),f=kmOf(couplePts())/ROUTE_KM;
   document.querySelectorAll('#rt .city').forEach(c=>{const pt=p.getPointAtLength(L*+c.dataset.f);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y)});
+  const next=CITIES.find(c=>c[1]>kmOf(couplePts())),tx=document.getElementById('rtn');
+  if(next){const pt=p.getPointAtLength(L*next[1]/ROUTE_KM);tx.setAttribute('x',Math.min(310,Math.max(30,pt.x)));tx.setAttribute('y',pt.y>40?pt.y-14:pt.y+24)}
   const pt=p.getPointAtLength(L*f),me=document.getElementById('me');me.setAttribute('cx',pt.x);me.setAttribute('cy',pt.y);
-  const d=document.getElementById('rtd');d.setAttribute('stroke-dasharray',L*f+' '+L);}
+  document.getElementById('rtd').setAttribute('stroke-dasharray',L*f+' '+L);}
 
 function vHome(){const L=dayLog(today()),d=dayNum(),df=defis()[d-1],dl=DIALOGS[dialogForDay(d)];const n=[L.cards,L.ecoute,L.defi].filter(Boolean).length;
   const step=(k,done,title,sub,act)=>`<button class="step ${done?'done':''}" data-action="go" data-s="${act}"><span class="ck">${done?IC.check:''}</span><span style="flex:1"><span class="lbl" style="display:block;font-weight:700">${title}</span><span class="tiny mut">${sub}</span></span><span class="tiny mut">5 min</span></button>`;
+  const q=buildQueue().length;
   return topbar('Hoi '+esc(S.me)+'!')+`<main>${window.top!==window?'<p class="note" style="margin:0">Aperçu : ici, le micro, le partage, l\'export et la correction en ligne sont désactivés. Tout fonctionne une fois l\'appli installée sur ton téléphone.</p>':''}
-  <div class="row"><span class="pill">${S.points} pts</span><span class="pill" style="background:var(--orXL);color:var(--orT)">Série : ${streak()} j</span><span class="small mut" style="margin-left:auto">${n}/3 aujourd'hui</span></div>
+  <div class="row" style="flex-wrap:wrap"><span class="pill">${S.points} pts</span><span class="pill" style="background:#E6EEF8;color:#1F4E8C" title="Stroopwafels : bonnes réponses">${WAFFLE(18)} ${S.waffles||0}</span><span class="pill" style="background:var(--orXL);color:var(--orT)">Série : ${streak()} j</span><span class="small mut" style="margin-left:auto">${n}/3 aujourd'hui</span></div>
   ${routeCard()}
   <h2 style="font-size:19px;margin-top:4px">${nlx('Vandaag','Aujourd\'hui')}</h2>
-  ${step('cards',L.cards,'Réviser','Cartes du jour : '+buildQueue().length+' à voir','cards')}
+  ${step('cards',L.cards,'Réviser',L.cards&&!q?'Série du jour terminée · révision libre possible':'Cartes du jour : '+q+' à voir','cards')}
   ${step('ecoute',L.ecoute,'Écouter et répéter','Dialogue « '+esc(dl.t)+' »','listen')}
   ${step('defi',L.defi,'Produire','Défi du jour','defi')}
   <div class="defi on-dark"><p class="tiny" style="margin:0;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:#FFE3CF">Défi du jour ${d} · ${df.k==='o'?'à l\'oral':'à l\'écrit'}</p>
@@ -276,22 +294,37 @@ function vHome(){const L=dayLog(today()),d=dayNum(),df=defis()[d-1],dl=DIALOGS[d
    <button class="btn ghost small" data-action="go" data-s="mission">${S.mission[1]?'Mission accomplie':'Mission réelle'}</button></div></div>
   </main>`}
 
-function vCards(){if(!V.q){V.q=buildQueue();V.qi=0;V.reveal=false}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const shortFr=f=>f.replace(/\s*\(EN [^)]*\)/,'');
+function makeOpts(c){const D=deck().filter(x=>x.id!==c.id&&shortFr(x.fr)!==shortFr(c.fr));const same=D.filter(x=>(x.id[0]==='b')===(c.id[0]==='b'));
+  const pool=shuffle(same.length>=3?same:D).slice(0,3).map(x=>shortFr(x.fr));return shuffle(pool.concat([shortFr(c.fr)]))}
+function startPractice(){const seen=Object.keys(S.cards);const ids=shuffle(seen.length?seen:deck().slice(0,10).map(c=>c.id)).slice(0,10);
+  V.q=ids;V.qi=0;V.practice=true;V.opts=null;V.picked=null;render()}
+function vCards(){if(!V.q){V.q=buildQueue();V.qi=0;V.practice=false;V.opts=null;V.picked=null}
   const D=deck(),byId={};D.forEach(c=>byId[c.id]=c);
-  if(V.qi>=V.q.length){return topbar('Kaarten',!!V.screen)+`<main><div class="card flash"><p class="big">Klaar!</p><p class="mut" style="margin:0">C'est fini pour aujourd'hui.<br>${wordsLearned()} mots solides · ${Object.keys(S.cards).length} vus sur ${D.length}</p>
-   <button class="btn" data-action="tab" data-t="home">Retour à Vandaag</button></div></main>`}
+  if(V.qi>=V.q.length){return topbar('Kaarten',!!V.screen)+`<main><div class="card flash"><p class="big">Klaar!</p><p class="mut" style="margin:0">${V.practice?'Révision libre terminée.':'Série du jour terminée.'}<br>${wordsLearned()} mots solides · ${Object.keys(S.cards).length} vus sur ${D.length}</p>
+   <p class="row" style="margin:0;color:#1F4E8C;font-weight:700">${WAFFLE(22)} ${S.waffles||0} stroopwafels</p>
+   <button class="btn" data-action="practice">Réviser encore (10 cartes)</button>
+   <button class="btn ghost" data-action="tab" data-t="home">Retour à Vandaag</button></div>
+   <p class="tiny mut" style="text-align:center">La révision libre rapporte des stroopwafels mais ne change pas le calendrier des cartes.</p></main>`}
   const c=byId[V.q[V.qi]];if(!c){V.qi++;return vCards()}const st=S.cards[c.id];
-  return topbar('Kaarten',!!V.screen)+`<main><p class="small mut" style="margin:0">${V.qi+1} / ${V.q.length} ${st?'· révision':'· nouvelle carte'}</p>
+  if(!V.opts)V.opts=makeOpts(c);
+  const picked=V.picked,ok=picked!=null&&V.opts[picked]===shortFr(c.fr);
+  const opt=(o,i)=>{let st2='';if(picked!=null){if(o===shortFr(c.fr))st2='background:var(--grL);border-color:#3F6B2A;color:#24401A';else if(i===picked)st2='background:#FCE4E1;border-color:#A3261A;color:#7A1C13'}
+    return `<button class="chip" style="width:100%;text-align:left;border-radius:14px;${st2}" data-action="pick" data-i="${i}" ${picked!=null?'disabled':''}>${esc(o)}</button>`};
+  return topbar('Kaarten',!!V.screen)+`<main><div class="row" style="justify-content:space-between"><p class="small mut" style="margin:0">${V.qi+1} / ${V.q.length} · ${V.practice?'révision libre':(st?'révision':'nouvelle carte')}</p><span class="row small" style="color:#1F4E8C;font-weight:700;gap:6px">${WAFFLE(18)} ${S.waffles||0}</span></div>
   <div class="bar"><div style="width:${Math.round(V.qi/V.q.length*100)}%"></div></div>
-  <div class="card flash"><div class="row">${spkBtn(c.nl)}<span class="big">${esc(c.nl)}</span></div>
-   ${V.reveal?`<p style="font-size:20px;margin:0;font-weight:700">${esc(c.fr)}</p>`:`<button class="btn line" data-action="reveal">Voir la traduction</button>`}</div>
-  ${V.reveal?`<div class="row"><button class="btn ghost" style="flex:1" data-action="grade" data-g="0">À revoir</button><button class="btn" style="flex:1" data-action="grade" data-g="1">Je savais</button><button class="btn" style="flex:1;background:var(--gr)" data-action="grade" data-g="2">Facile</button></div>`:''}
-  <p class="tiny mut" style="text-align:center">Dis le mot à voix haute avant de retourner la carte.</p></main>`}
+  <div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row" style="justify-content:center;min-height:90px">${spkBtn(c.nl)}<span class="big ttl" style="font-size:28px;text-align:center">${esc(c.nl)}</span></div>
+   <p class="small mut" style="margin:0">Que veut dire cette phrase ?</p>
+   ${V.opts.map(opt).join('')}
+   ${picked==null?`<button class="btn line" data-action="pick" data-i="-1">Je ne sais pas</button>`:(c.fr!==shortFr(c.fr)?`<p class="note" style="margin:0">Astuce : ${esc(c.fr.match(/\((EN [^)]*)\)/)[1])}</p>`:'')}</div>
+  ${picked!=null?`<p class="${ok?'':'err'}" style="margin:0;font-weight:700;text-align:center">${ok?'Goed zo! +1 stroopwafel':'Pas cette fois : la bonne réponse est en vert.'+(V.practice?'':' La carte revient demain.')}</p>
+   <div class="row">${ok&&!V.practice?`<button class="btn ghost" style="flex:1" data-action="grade" data-g="1">Suivant</button><button class="btn" style="flex:1;background:var(--gr)" data-action="grade" data-g="2">Trop facile</button>`:`<button class="btn wide" data-action="grade" data-g="${ok?1:0}">Suivant</button>`}</div>`:`<p class="tiny mut" style="text-align:center">Dis la phrase à voix haute avant de choisir.</p>`}</main>`}
 
 function vListen(){const dl=DIALOGS[dialogForDay(dayNum())];
   return topbar('Écoute',true)+`<main><div class="card"><h2 style="font-size:22px">${nlx(dl.t,dl.fr)}</h2><p class="small mut" style="margin:6px 0 0">${esc(dl.ctx)} Touche une phrase pour la traduction, le haut-parleur pour l'entendre.</p></div>
   <div class="card">${dl.lines.map((l,i)=>`<div class="lrow" id="ln${i}"><span class="who ${l[0]==='A'?'whoA':'whoB'}">${l[0]}</span><span style="flex:1;font-size:17px;font-weight:600">${nlx(l[1],l[2])}</span>${spkBtn(l[1])}</div>`).join('')}</div>
-  <div class="row"><button class="btn" style="flex:1" data-action="playall">Tout écouter</button><button class="btn ghost" style="flex:1" data-action="shadow">Mode répétition</button></div>
+  <div class="row"><button class="btn" style="flex:1" data-action="playall" aria-pressed="${PLAY&&PLAY.mode==='all'?'true':'false'}">${PLAY&&PLAY.mode==='all'?'Arrêter':'Tout écouter'}</button><button class="btn ghost" style="flex:1" data-action="shadow" aria-pressed="${PLAY&&PLAY.mode==='shadow'?'true':'false'}">${PLAY&&PLAY.mode==='shadow'?'Arrêter':'Mode répétition'}</button></div>
   <p class="tiny mut" style="margin:0">Mode répétition : chaque phrase est lue, puis un silence te laisse le temps de la répéter à voix haute.</p>
   <button class="btn wide ${dayLog(today()).ecoute?'ghost':''}" data-action="ecouteDone">${dayLog(today()).ecoute?'Écoute validée':'J\'ai écouté et répété'}</button></main>`}
 
@@ -311,7 +344,7 @@ function vDefi(){const all=defis(),d=V.defiDay||dayNum(),df=all[d-1],key='d'+d,d
   <div class="card"><p class="small mut" style="margin:0 0 4px;font-weight:700">Modèle (touche-le pour la traduction)</p><div class="row">${nlx(df.model,'Adapte le modèle à toi : remplace les « … » par tes informations.','p')}${spkBtn(df.model)}</div></div>
   <div class="card">${body}</div>
   <button class="btn wide ${done?'ghost':''}" data-action="defiDone" data-k="${key}">${done?'Défi validé':'Valider le défi'}</button>
-  <p class="tiny mut">Correction gratuite par <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> (connexion requise).</p></main>`}
+  <p class="tiny mut">Un texte d'au moins 6 mots vérifié sans faute rapporte 2 stroopwafels. Correction gratuite par <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> (connexion requise).</p></main>`}
 
 function vLesson(){const P=LESSON;
   return topbar('Les · semaine 1',!!V.screen)+`<main>
@@ -329,8 +362,8 @@ function vLesson(){const P=LESSON;
 
 function vUs(){const pb=S.partnerBilan;
   return topbar('Wij',!!V.screen)+`<main>
-  <div class="row"><div class="card" style="flex:1"><p class="small mut" style="margin:0">${esc(S.me)}</p><p class="ttl" style="font-size:24px;margin:4px 0 0">${S.points} pts</p><p class="tiny mut" style="margin:2px 0 0">${wordsLearned()} mots · série ${streak()} j</p></div>
-  <div class="card" style="flex:1"><p class="small mut" style="margin:0">${esc(S.partner||(pb&&pb.n)||'Partenaire')}</p><p class="ttl" style="font-size:24px;margin:4px 0 0">${pb?pb.p+' pts':'—'}</p><p class="tiny mut" style="margin:2px 0 0">${pb?pb.w+' mots · reçu le '+new Date(pb.t).toLocaleDateString('fr-FR'):'Aucun bilan reçu'}</p></div></div>
+  <div class="row"><div class="card" style="flex:1"><p class="small mut" style="margin:0">${esc(S.me)}</p><p class="ttl" style="font-size:24px;margin:4px 0 0">${S.points} pts</p><p class="tiny mut" style="margin:2px 0 0">${wordsLearned()} mots · série ${streak()} j</p><p class="row small" style="margin:6px 0 0;gap:6px;color:#1F4E8C;font-weight:700">${WAFFLE(18)} ${S.waffles||0}</p></div>
+  <div class="card" style="flex:1"><p class="small mut" style="margin:0">${esc(S.partner||(pb&&pb.n)||'Partenaire')}</p><p class="ttl" style="font-size:24px;margin:4px 0 0">${pb?pb.p+' pts':'—'}</p><p class="tiny mut" style="margin:2px 0 0">${pb?pb.w+' mots · reçu le '+new Date(pb.t).toLocaleDateString('fr-FR'):'Aucun bilan reçu'}</p>${pb?`<p class="row small" style="margin:6px 0 0;gap:6px;color:#1F4E8C;font-weight:700">${WAFFLE(18)} ${pb.g||0}</p>`:''}</div></div>
   ${routeCard()}
   <div class="card"><h3 style="font-size:17px">Partager ma progression</h3><p class="small mut">Envoie ton bilan par Olvid. ${esc(S.partner||'Ton/ta partenaire')} le colle dans son appli pour mettre à jour la carte commune.</p>
    <button class="btn wide" data-action="shareBilan">Envoyer mon bilan</button>
@@ -381,7 +414,7 @@ function vSettings(){const nlOk=!!VOICE;return topbar('Réglages',true)+`<main>
   <div class="card"><h3 style="font-size:17px">Sauvegarde</h3><p class="small mut">Garde une copie de ta progression (les enregistrements audio n'y sont pas inclus).</p>
   <div class="row" style="flex-wrap:wrap"><button class="btn ghost" data-action="exportData">Exporter</button><label class="btn line" style="display:inline-flex;align-items:center">Importer<input type="file" id="ifile" accept="application/json" class="hide"></label></div></div>
   ${window.__install?'<button class="btn wide" data-action="install">Installer l\'appli sur l\'écran d\'accueil</button>':''}
-  <p class="tiny mut">Gezellig! · semaine 1 · version 1</p></main>`}
+  <p class="tiny mut">Gezellig! · semaine 1 · version 2</p></main>`}
 
 function nav(){const t=(k,ic,l)=>`<button class="${V.tab===k&&!V.screen?'act':''}" data-action="tab" data-t="${k}" ${V.tab===k&&!V.screen?'aria-current="page"':''}>${ic}${l}</button>`;
   return `<nav class="tabs">${t('home',IC.home,'Vandaag')}${t('cards',IC.cards,'Kaarten')}${t('lesson',IC.book,'Les')}${t('us',IC.us,'Wij')}</nav>`}
@@ -405,18 +438,19 @@ const A={
  go:d=>{if(d.s==='cards')V.q=null;if(d.s==='defi')V.defiDay=null;go(d.s)},
  back:()=>{V.screen=null;stopSpeak();render()},
  frtoggle:()=>{S.frOn=!S.frOn;save();render()},
- say:d=>{stopSpeak();speak(d.t)},
- reveal:()=>{V.reveal=true;render()},
- grade:d=>{const id=V.q[V.qi];rate(id,+d.g);if(+d.g===0&&!V.q.slice(V.qi+1).includes(id))V.q.push(id);V.qi++;V.reveal=false;if(V.qi>=V.q.length)markRitual('cards');render()},
- playall:()=>{stopSpeak();const ls=DIALOGS[dialogForDay(dayNum())].lines;let i=0;const nx=()=>{if(i<ls.length){hl(i);speak(ls[i++][1],nx)}else hl(-1)};nx()},
- shadow:()=>{stopSpeak();const ls=DIALOGS[dialogForDay(dayNum())].lines;let i=0;const nx=()=>{if(i<ls.length){const t=ls[i][1];hl(i++);speak(t,()=>setTimeout(nx,900+t.length*75))}else hl(-1)};nx()},
+ say:d=>{const was=!!PLAY;stopSpeak();if(was)render();speak(d.t)},
+ pick:d=>{if(V.picked!=null)return;const c=deck().find(x=>x.id===V.q[V.qi]);V.picked=+d.i<0?-1:+d.i;if(V.picked>=0&&V.opts[V.picked]===shortFr(c.fr))addWaffle(1);render()},
+ grade:d=>{const id=V.q[V.qi];if(!V.practice)rate(id,+d.g);V.qi++;V.opts=null;V.picked=null;if(V.qi>=V.q.length&&!V.practice)markRitual('cards');render()},
+ practice:()=>startPractice(),
+ playall:()=>playDialog('all'),
+ shadow:()=>playDialog('shadow'),
  ecouteDone:()=>{markRitual('ecoute');render()},
  defiNav:d=>{V.defiDay=Math.min(7,Math.max(1,(V.defiDay||dayNum())+ +d.d));V.fb=null;V.lt=null;V.err='';render()},
  defiDone:d=>{const df=defis()[(V.defiDay||dayNum())-1];if(df.k==='w'&&!(S.drafts[d.k]||'').trim()){V.err='Écris d\'abord ton texte.';render();return}
    S.defiDone[d.k]=true;markRitual('defi');render()},
  ltcheck:async()=>{const t=(S.drafts['d'+(V.defiDay||dayNum())]||'').trim();if(!t){V.err='Écris d\'abord ton texte.';render();return}
    V.busy=true;V.err='';render();try{const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:t,language:'nl'})});
-   const j=await r.json();const m=j.matches||[];V.lt=m.length?`<div class="note" style="margin-top:10px"><b>${m.length} point(s) à revoir</b>${m.slice(0,8).map(x=>`<div style="margin-top:6px">« ${esc(t.substr(x.offset,x.length))} » → <b>${esc((x.replacements||[]).slice(0,3).map(r=>r.value).join(', ')||'?')}</b><div class="tiny mut">${esc(x.message)}</div></div>`).join('')}</div>`:'<div class="fb" style="margin-top:10px">Aucune faute détectée. Goed zo!</div>'}
+   const j=await r.json();const m=j.matches||[];const dk='d'+(V.defiDay||dayNum());if(!m.length&&!S.wDefi[dk]&&t.split(/\s+/).length>=6){S.wDefi[dk]=true;addWaffle(2,'Sans faute : +2 stroopwafels')}V.lt=m.length?`<div class="note" style="margin-top:10px"><b>${m.length} point(s) à revoir</b>${m.slice(0,8).map(x=>`<div style="margin-top:6px">« ${esc(t.substr(x.offset,x.length))} » → <b>${esc((x.replacements||[]).slice(0,3).map(r=>r.value).join(', ')||'?')}</b><div class="tiny mut">${esc(x.message)}</div></div>`).join('')}</div>`:'<div class="fb" style="margin-top:10px">Aucune faute détectée. Goed zo!</div>'}
    catch(e){V.err='Vérification impossible : es-tu connecté(e) à internet ?'}V.busy=false;render()},
  claude:async()=>{const d=V.defiDay||dayNum(),df=defis()[d-1],t=(S.drafts['d'+d]||'').trim();if(!t){V.err='Écris d\'abord ton texte.';render();return}
    const prompt=`Tu es un professeur de néerlandais bienveillant. Ton élève est un adulte francophone débutant (niveau A1, semaine 1). Consigne : ${df.txt}\nVoici son texte en néerlandais :\n"""${t}"""\nRéponds en français, en 120 mots maximum, avec ce format :\nVersion corrigée : …\nCorrections : 1 à 3 points expliqués simplement, en citant le mot fautif.\nBravo : un encouragement court et concret.\nSi le texte est déjà correct, dis-le et propose une tournure un peu plus naturelle.`;
@@ -438,11 +472,11 @@ const A={
  setupDone:()=>{if(!readProfile()){render();return}S.setup=true;save();V.tab='home';render()},
  saveSettings:()=>{if(readProfile())toast('Enregistré');render()},
  saveKey:()=>{S.apiKey=document.getElementById('skey').value.trim();save();toast(S.apiKey?'Clé enregistrée':'Clé supprimée')},
- shareBilan:()=>{const b={n:S.me,p:S.points,s:streak(),w:wordsLearned(),t:Date.now()};const code='GZ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(b))));
-   shareText(`Gezellig! — bilan de ${S.me}\n${b.p} pts · série ${b.s} j · ${b.w} mots\nCode à coller dans l'appli : ${code}`)},
+ shareBilan:()=>{const b={n:S.me,p:S.points,g:S.waffles||0,s:streak(),w:wordsLearned(),t:Date.now()};const code='GZ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(b))));
+   shareText(`Gezellig! — bilan de ${S.me}\n${b.p} pts · ${b.g} stroopwafels · série ${b.s} j · ${b.w} mots\nCode à coller dans l'appli : ${code}`)},
  importBilan:()=>{const v=document.getElementById('pcode').value;const m=v.match(/GZ1\.([A-Za-z0-9+/=]+)/);
    if(!m){V.err='Aucun code GZ1. trouvé dans le texte collé.';render();return}
-   try{const b=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(typeof b.p!=='number')throw 0;S.partnerBilan={n:String(b.n||''),p:Math.max(0,Math.round(b.p)),s:+b.s||0,w:+b.w||0,t:+b.t||Date.now()};V.err='';save();toast('Carte commune mise à jour')}
+   try{const b=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(typeof b.p!=='number')throw 0;S.partnerBilan={n:String(b.n||''),p:Math.max(0,Math.round(b.p)),g:Math.max(0,Math.round(+b.g||0)),s:+b.s||0,w:+b.w||0,t:+b.t||Date.now()};V.err='';save();toast('Carte commune mise à jour')}
    catch(e){V.err='Code illisible : recopie tout le message reçu.'}render()},
  exportData:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='gezellig-sauvegarde-'+today()+'.json';a.click()},
  install:async()=>{const p=window.__install;if(p){p.prompt();window.__install=null;render()}}
