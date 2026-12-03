@@ -1,6 +1,6 @@
 // Gezellig! — service worker : l'appli fonctionne hors connexion.
 // Changer VERSION à chaque mise en ligne, et ajouter chaque nouveau fichier de semaine à SHELL.
-const VERSION = 'gezellig-v4.1-s2';
+const VERSION = 'gezellig-v4.3-s2';
 const SHELL = ['./', './index.html', './app.js', './weeks/semaine-01.js', './weeks/semaine-02.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

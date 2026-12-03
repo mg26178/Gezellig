@@ -30,7 +30,7 @@ const PHASES = {
 
 /* ====================== État ====================== */
 const KEY='gezellig.v1';
-const DEF={v:1,setup:false,me:'',partner:'',passions:[],start:'',rate:0.85,frOn:false,apiKey:'',points:0,waffles:0,wDefi:{},wCard:{},log:{},prog:{},cards:{},partnerBilan:null,drafts:{},defiDone:{},session:{},mission:{},cando:{},newDay:{},pause:null,pauseDays:0,lastExport:''};
+const DEF={v:1,setup:false,me:'',partner:'',passions:[],start:'',rate:0.85,frOn:false,apiKey:'',points:0,waffles:0,wDefi:{},wCard:{},log:{},prog:{},cards:{},partnerBilan:null,drafts:{},defiDone:{},session:{},mission:{},cando:{},newDay:{},pause:null,pauseDays:0,lastExport:'',spell:{},spellNew:{},wSpell:{},spellLvl:1};
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 let S; try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -96,13 +96,77 @@ function rate(id,g){const t=today();let c=S.cards[id];if(!c){c=S.cards[id]={box:
   if(g===0){c.box=1;c.due=addDays(t,1)}else{c.box=Math.min(5,(c.box||0)+(g===2?2:1));c.due=addDays(t,INTERVALS[c.box])}save()}
 const practiceSize=()=>Math.min(10,Object.keys(S.cards).length||10);
 
+/* ====================== Écriture (orthographe) ====================== */
+const LV={1:{t:'Facile',d:'Lettres en vrac',w:1},2:{t:'Moyen',d:'Regarde, cache, écris',w:2},3:{t:'Difficile',d:'Dictée',w:3}};
+const SPELL_PER_DAY=5;
+const UNITS=['sch','ij','ui','oe','eu','ie','ei','ou','au','aa','ee','oo','uu','ch'];
+const CONF={ij:'ei',ei:'ij',ui:'ou',ou:'au',au:'ou',aa:'a',ee:'e',oo:'o',uu:'u',ch:'g',g:'ch',d:'t',t:'d',ie:'i',oe:'u',eu:'u',sch:'sh'};
+function units(w){const out=[],l=w.toLowerCase();let i=0;while(i<l.length){const u=UNITS.find(x=>l.startsWith(x,i));const n=u?u.length:1;out.push(w.substr(i,n));i+=n}return out}
+function spellTarget(c){let t=c.nl.replace(/[!?.]+$/,'').trim(),pre='';const m=t.match(/^(de|het) (.+)$/);if(m){pre=m[1];t=m[2]}
+  return /^[a-zA-ZëéèïöüÉ']{2,14}$/.test(t)?{pre,t}:null}
+function spellPool(){const ok=deck().filter(c=>spellTarget(c));const seen=ok.filter(c=>S.cards[c.id]);
+  return seen.length>=SPELL_PER_DAY?seen:seen.concat(ok.filter(c=>!S.cards[c.id]))}
+function buildSpellQueue(){const t=today(),P=spellPool();const due=P.filter(c=>S.spell[c.id]&&S.spell[c.id].due<=t);
+  const fresh3=P.filter(c=>!S.spell[c.id]).sort((a,b)=>b.w-a.w).slice(0,Math.max(0,SPELL_PER_DAY-(S.spellNew[t]||0)));return due.concat(fresh3).map(c=>c.id)}
+function rateSpell(id,g){const t=today();let c=S.spell[id];if(!c){c=S.spell[id]={box:0,due:t};S.spellNew[t]=(S.spellNew[t]||0)+1}
+  if(g===0){c.box=1;c.due=addDays(t,1)}else{c.box=Math.min(5,(c.box||0)+(g===2?2:1));c.due=addDays(t,INTERVALS[c.box])}save()}
+function diffMarks(a,b){const n=a.length,m=b.length,eq=(x,y)=>x.toLowerCase()===y.toLowerCase(),dp=Array.from({length:n+1},()=>Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=eq(a[i],b[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0;const out=[];while(i<n){if(j<m&&eq(a[i],b[j])){out.push([a[i],1]);i++;j++}else if(j<m&&dp[i][j+1]>=dp[i+1][j]){out.push(['·',0]);j++}else{out.push([a[i],0]);i++}}
+  while(j<m){out.push(['·',0]);j++}return out}
+function spellHint(typed,exp){const t=typed.toLowerCase().trim(),e=exp.toLowerCase();if(!t)return '';
+  const sw=[['ei','ij','« ij » et « ei » se prononcent pareil : il faut retenir lequel s\'écrit.'],['ij','ei','« ij » et « ei » se prononcent pareil : il faut retenir lequel s\'écrit.'],
+   ['ou','au','« au » et « ou » se prononcent pareil.'],['au','ou','« au » et « ou » se prononcent pareil.'],['g','ch','« g » et « ch » sonnent presque pareil.'],['ch','g','« g » et « ch » sonnent presque pareil.'],['ou','ui','« ui » est un son à part (huis, uit), différent de « ou ».']];
+  for(const [x,y,msg] of sw){if(t.includes(x)&&t.split(x).join(y)===e)return msg}
+  if(t.length===e.length){const d=[...e].map((ch,i)=>ch!==t[i]?i:-1).filter(i=>i>=0);if(d.length===1&&e[d[0]]==='d'&&t[d[0]]==='t')return 'On entend « t » mais on écrit « d » : le mot de base s\'écrit avec un d (brood → broodje).'}
+  const sh=s=>s.replace(/(aa|ee|oo|uu)/g,m=>m[0]);if(t!==e&&sh(t)===sh(e))return e.length>t.length?'Ici la voyelle longue s\'écrit double (aa, ee, oo, uu).':'Ici la voyelle s\'écrit simple.';
+  return ''}
+function spInit(){const P=V.sp,c=deck().find(x=>x.id===P.q[P.qi]);clearTimeout(P.tm);P.phase='input';P.typed='';P.placed=[];P.err='';P.newW=0;if(!c)return;
+  const T=spellTarget(c),lvl=S.spellLvl||1;P.id=c.id;
+  if(lvl===1){const U=units(T.t),cand=U.filter(u=>CONF[u.toLowerCase()]);const extra=cand.length?CONF[cand[Math.floor(Math.random()*cand.length)].toLowerCase()]:'e';P.tiles=shuffle(U.map(u=>u.toLowerCase()).concat([extra]))}
+  if(lvl===2){P.show=true;const id=c.id;P.tm=setTimeout(()=>{if(V.sp&&V.sp.id===id&&V.screen==='schrijf'){V.sp.show=false;render();const el=document.getElementById('spin');if(el)el.focus()}},3000)}
+  if(lvl===3)setTimeout(()=>{if(V.sp&&V.sp.id===c.id)speak((T.pre?T.pre+' ':'')+T.t)},250)}
+function startSpell(practice){let q;if(practice){const ids=Object.keys(S.spell).filter(id=>deck().some(c=>c.id===id&&spellTarget(c)));q=shuffle(ids.length?ids:spellPool().map(c=>c.id)).slice(0,SPELL_PER_DAY)}else q=buildSpellQueue();
+  V.sp={q,qi:0,practice:!!practice};if(q.length)spInit()}
+function vSchrijf(){if(!V.sp)startSpell(false);const P=V.sp,lvl=S.spellLvl||1;
+  const sel=`<div class="chips" role="group" aria-label="Niveau">${[1,2,3].map(k=>`<button class="chip ${lvl===k?'on':''}" data-action="spLvl" data-l="${k}" aria-pressed="${lvl===k}" style="display:inline-flex;align-items:center;gap:6px">${LV[k].t} ${'<span style="display:inline-flex;gap:1px">'+WAFFLE(14).repeat(k)+'</span>'}</button>`).join('')}</div>
+   <p class="tiny mut" style="margin:0">${esc(LV[lvl].d)} · ${LV[lvl].w} schtroumphwafel${LV[lvl].w>1?'s':''} par mot réussi (une seule fois par mot et par niveau)</p>`;
+  if(P.qi>=P.q.length)return topbar('Écrire',!!V.screen)+`<main><div class="card flash"><p class="big">Klaar!</p><p class="mut" style="margin:0">${P.practice?'Entraînement terminé.':'Écriture du jour terminée.'}</p>
+   <p class="row" style="margin:0;color:#1F4E8C;font-weight:700">${WAFFLE(22)} ${S.waffles||0} schtroumphwafels</p>
+   <button class="btn" data-action="spPractice">S'entraîner encore (${SPELL_PER_DAY} mots)</button><button class="btn ghost" data-action="tab" data-t="home">Retour à Vandaag</button></div></main>`;
+  const c=deck().find(x=>x.id===P.q[P.qi]);if(!c){P.qi++;if(P.qi<P.q.length)spInit();return vSchrijf()}
+  const T=spellTarget(c),full=(T.pre?T.pre+' ':'')+T.t,pre=T.pre?`<span class="mut" style="font-size:20px;font-weight:700;margin-right:6px">${esc(T.pre)}</span>`:'';
+  const head=`<div class="row" style="justify-content:space-between"><p class="small mut" style="margin:0">${P.qi+1} / ${P.q.length}${P.practice?' · entraînement':''}</p><span class="row small" style="color:#1F4E8C;font-weight:700;gap:6px">${WAFFLE(18)} ${S.waffles||0}</span></div><div class="bar"><div style="width:${Math.round(P.qi/P.q.length*100)}%"></div></div>`;
+  const input=`<label class="f" for="spin">Écris le mot${T.pre?' (sans « '+esc(T.pre)+' »)':''}</label><div class="row">${pre}<input type="text" id="spin" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" style="font-size:20px;font-weight:700"></div>
+   ${P.err?`<p class="err">${esc(P.err)}</p>`:''}<button class="btn wide" style="margin-top:10px" data-action="spCheck">Vérifier</button>`;
+  let work;
+  if(P.phase==='input'){
+    if(lvl===1){const U=units(T.t);work=`<p class="ttl" style="font-size:22px;margin:0">${esc(shortFr(c.fr))}</p><p class="small mut" style="margin:0">Touche les tuiles dans l'ordre. Une tuile est en trop.</p>
+      <div class="row" style="flex-wrap:wrap;gap:${U.length>8?4:6}px;justify-content:center;min-height:52px">${pre}${U.map((u,i)=>`<span style="display:inline-flex;align-items:flex-end;justify-content:center;min-width:${U.length>8?24:34}px;height:44px;border-bottom:3px solid var(--or2);font-size:22px;font-weight:700">${P.placed[i]!=null?esc(P.tiles[P.placed[i]]):''}</span>`).join('')}</div>
+      <div class="chips" style="justify-content:center">${P.tiles.map((u,i)=>`<button class="chip" style="min-width:48px;font-size:20px" data-action="spTile" data-i="${i}" ${P.placed.includes(i)?'disabled style="opacity:.3;min-width:48px;font-size:20px"':''}>${esc(u)}</button>`).join('')}</div>
+      <button class="btn line" data-action="spUndo" ${P.placed.length?'':'disabled'}>Effacer la dernière tuile</button>`}
+    else if(lvl===2){work=`<p class="ttl" style="font-size:22px;margin:0">${esc(shortFr(c.fr))}</p>`+(P.show?`<div class="flash" style="min-height:120px"><span class="ttl" style="font-size:34px">${esc(full)}</span></div><div class="bar"><div style="width:100%;animation:gzbar 3s linear forwards"></div></div><p class="small mut" style="margin:0;text-align:center">Mémorise le mot : il va disparaître.</p>`
+      :`<p class="small mut" style="margin:0">Le mot est caché. Écris-le de mémoire.</p>${input}`)}
+    else work=`<div class="flash" style="min-height:110px"><button class="btn" style="min-width:160px" data-action="spSay">${IC.spk.replace('<svg','<svg width="20" height="20"')} Écouter le mot</button><p class="small mut" style="margin:0">Le français s'affichera après ta réponse.</p></div>${input}`}
+  else{const mk=diffMarks(P.typed,T.t),h=P.ok?'':spellHint(P.typed,T.t);
+    work=`<div class="row" style="flex-wrap:wrap;gap:3px;justify-content:center">${mk.map(([ch,ok])=>`<span style="display:inline-flex;align-items:center;justify-content:center;min-width:${mk.length>10?22:28}px;height:38px;border-radius:8px;font-size:${mk.length>10?17:20}px;font-weight:700;background:${ok?'var(--grL)':'#FCE4E1'};color:${ok?'#24401A':'#7A1C13'}">${esc(ch)}</span>`).join('')}</div>
+     <div class="row" style="justify-content:center">${spkBtn(full)}<span class="ttl" style="font-size:26px">${esc(full)}</span></div><p style="margin:0;text-align:center;font-weight:700">${esc(shortFr(c.fr))}</p>
+     ${h?`<p class="note" style="margin:0">${esc(h)}</p>`:''}
+     <p class="${P.ok?'':'err'}" style="margin:0;font-weight:700;text-align:center">${P.ok?(P.newW?'Goed zo! +'+P.newW+' schtroumphwafel'+(P.newW>1?'s':''):'Goed zo! (déjà gagné à ce niveau pour ce mot)'):'Pas cette fois.'+(P.practice?'':' Le mot revient demain.')}</p>
+     <div class="row">${P.ok&&!P.practice?`<button class="btn ghost" style="flex:1;padding:0 8px" data-action="spGrade" data-g="0">À revoir demain</button><button class="btn" style="flex:1;padding:0 8px" data-action="spGrade" data-g="1">Suivant</button><button class="btn" style="flex:1;padding:0 8px;background:var(--gr)" data-action="spGrade" data-g="2">Trop facile</button>`:`<button class="btn wide" data-action="spGrade" data-g="${P.ok?1:0}">Suivant</button>`}</div>`}
+  return topbar('Écrire',!!V.screen)+`<main>${sel}${head}<div class="card" style="display:flex;flex-direction:column;gap:12px">${work}</div></main>`}
+function spCheck(){const P=V.sp,lvl=S.spellLvl||1,c=deck().find(x=>x.id===P.q[P.qi]),T=spellTarget(c);
+  const typed=lvl===1?P.placed.map(i=>P.tiles[i]).join(''):(P.typed||'').trim();if(!typed){P.err='Écris d\'abord le mot.';render();return}
+  P.typed=typed;P.ok=typed.toLowerCase()===T.t.toLowerCase();P.phase='done';P.err='';
+  const k=c.id+':'+lvl;if(P.ok&&!S.wSpell[k]){S.wSpell[k]=true;P.newW=LV[lvl].w;addWaffle(P.newW)}else save();render()}
+
 /* ====================== Points et séries ====================== */
-function dayLog(k){return S.log[k]||(S.log[k]={cards:false,ecoute:false,defi:false})}
+function dayLog(k){const L=S.log[k]||(S.log[k]={cards:false,ecoute:false,defi:false,schrijf:false});if(k===today()&&!('schrijf'in L))L.schrijf=false;return L}
 function markRitual(part){const L=dayLog(today()),d=dayNum(),P=S.prog[d]||(S.prog[d]={date:today()});P[part]=true;
   if(!L[part]){L[part]=true;S.points+=1;toast('+1 point')}save()}
 function dayStatus(d){if(S.prog[d])return S.prog[d];const k=addDays(S.start||today(),d-1);return S.log[k]?Object.assign({date:k},S.log[k]):null}
-function streak(){let n=0,k=today();const full=x=>S.log[x]&&S.log[x].cards&&S.log[x].ecoute&&S.log[x].defi;if(!full(k))k=addDays(k,-1);while(full(k)){n++;k=addDays(k,-1)}return n}
-function addWaffle(n,msg){S.waffles=(S.waffles||0)+n;save();toast(msg||('+'+n+' stroopwafel'+(n>1?'s':'')))}
+function streak(){let n=0,k=today();const full=x=>S.log[x]&&S.log[x].cards&&S.log[x].ecoute&&S.log[x].defi&&S.log[x].schrijf!==false;if(!full(k))k=addDays(k,-1);while(full(k)){n++;k=addDays(k,-1)}return n}
+function addWaffle(n,msg){S.waffles=(S.waffles||0)+n;save();toast(msg||('+'+n+' schtroumphwafel'+(n>1?'s':'')))}
 const couplePts=()=>S.points+((S.partnerBilan&&S.partnerBilan.p)||0);
 const kmOf=cp=>Math.round(Math.min(ROUTE_PTS,cp)*ROUTE_KM/ROUTE_PTS);
 
@@ -164,18 +228,19 @@ function drawRoute(){const p=document.getElementById('rtp');if(!p)return;const L
   const pt=p.getPointAtLength(L*f),me=document.getElementById('me');me.setAttribute('cx',pt.x);me.setAttribute('cy',pt.y);
   document.getElementById('rtd').setAttribute('stroke-dasharray',L*f+' '+L)}
 
-function vHome(){const L=dayLog(today()),d=dayNum(),w=curWeek(),df=defiOf(d),pl=listenPlan(d),dl=WEEKS[pl.w].dialogs[pl.di];const n=[L.cards,L.ecoute,L.defi].filter(Boolean).length;
-  const step=(done,title,sub,act)=>`<button class="step ${done?'done':''}" data-action="go" data-s="${act}"><span class="ck">${done?IC.check:''}</span><span style="flex:1"><span class="lbl" style="display:block;font-weight:700">${title}</span><span class="tiny mut">${sub}</span></span><span class="tiny mut">5 min</span></button>`;
-  const q=buildQueue().length,sunday=new Date().getDay()===0&&(!S.lastExport||diffDays(S.lastExport,today())>=6);
+function vHome(){const L=dayLog(today()),d=dayNum(),w=curWeek(),df=defiOf(d),pl=listenPlan(d),dl=WEEKS[pl.w].dialogs[pl.di];const n=[L.cards,L.schrijf,L.ecoute,L.defi].filter(Boolean).length;
+  const step=(done,title,sub,act,mn)=>`<button class="step ${done?'done':''}" data-action="go" data-s="${act}"><span class="ck">${done?IC.check:''}</span><span style="flex:1"><span class="lbl" style="display:block;font-weight:700">${title}</span><span class="tiny mut">${sub}</span></span><span class="tiny mut">${mn||5} min</span></button>`;
+  const q=buildQueue().length,sq=buildSpellQueue().length,sunday=new Date().getDay()===0&&(!S.lastExport||diffDays(S.lastExport,today())>=6);
   return topbar('Hoi '+esc(S.me)+'!')+`<main>
   ${window.top!==window?'<p class="note" style="margin:0">Aperçu : ici, le micro, le partage, l\'export et la correction en ligne sont désactivés. Tout fonctionne une fois l\'appli installée sur ton téléphone.</p>':''}
   ${S.pause?`<div class="note"><b>En pause depuis le ${esc(frDate(S.pause.since))}</b><br> Le compteur de jours est arrêté. <button class="btn small" style="margin-top:8px" data-action="pauseOff">Reprendre le programme</button></div>`:''}
   ${dayRaw()>maxDay()&&!S.pause?`<p class="note" style="margin:0">La semaine ${nWeeks()+1} arrive bientôt. En attendant, tu restes sur le jour ${dow(d)} de la semaine ${w} : révise librement dans le carnet.</p>`:''}
   ${sunday?`<div class="note"><b>C'est dimanche :</b> pense à sauvegarder ta progression. <button class="btn small" style="margin-top:8px" data-action="exportData">Exporter maintenant</button></div>`:''}
-  <div class="row" style="flex-wrap:wrap"><span class="pill">${S.points} pts</span><span class="pill" style="background:#E6EEF8;color:#1F4E8C">${WAFFLE(18)} ${S.waffles||0}</span><span class="pill" style="background:var(--orXL);color:var(--orT)">Série : ${streak()} j</span><span class="small mut" style="margin-left:auto">${n}/3 aujourd'hui</span></div>
+  <div class="row" style="flex-wrap:wrap"><span class="pill">${S.points} pts</span><span class="pill" style="background:#E6EEF8;color:#1F4E8C">${WAFFLE(18)} ${S.waffles||0}</span><span class="pill" style="background:var(--orXL);color:var(--orT)">Série : ${streak()} j</span><span class="small mut" style="margin-left:auto">${n}/4 aujourd'hui</span></div>
   ${routeCard()}
   <h2 style="font-size:19px;margin-top:4px">${nlx('Vandaag','Aujourd\'hui')}</h2>
   ${step(L.cards,'Réviser',L.cards&&!q?'Série du jour terminée · révision libre possible':'Cartes du jour : '+q+' à voir','cards')}
+  ${step(L.schrijf,'Écrire',L.schrijf&&!sq?'Écriture du jour terminée · entraînement possible':sq+' mots · niveau '+LV[S.spellLvl||1].t.toLowerCase(),'schrijf',3)}
   ${step(L.ecoute,'Écouter · '+PHASES[pl.phase].t,'Dialogue « '+esc(dl.t)+' »','listen')}
   ${step(L.defi,'Produire','Défi du jour','defi')}
   <div class="defi on-dark"><p class="tiny" style="margin:0;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:#FFE3CF">Défi du jour · ${df.k==='o'?'à l\'oral':'à l\'écrit'}</p>
@@ -191,10 +256,10 @@ function startPractice(){const seen=Object.keys(S.cards);V.q=shuffle(seen.length
 function vCards(){if(!V.q){V.q=buildQueue();V.qi=0;V.practice=false;V.opts=null;V.picked=null}
   const byId={};deck().forEach(c=>byId[c.id]=c);const D=deck();
   if(V.qi>=V.q.length){return topbar('Kaarten',!!V.screen)+`<main><div class="card flash"><p class="big">Klaar!</p><p class="mut" style="margin:0">${V.practice?'Révision libre terminée.':'Série du jour terminée.'}<br>${wordsLearned()} mots solides · ${Object.keys(S.cards).length} vus sur ${D.length}</p>
-   <p class="row" style="margin:0;color:#1F4E8C;font-weight:700">${WAFFLE(22)} ${S.waffles||0} stroopwafels</p>
+   <p class="row" style="margin:0;color:#1F4E8C;font-weight:700">${WAFFLE(22)} ${S.waffles||0} schtroumphwafels</p>
    <button class="btn" data-action="practice">Réviser encore (${practiceSize()} cartes)</button>
    <button class="btn ghost" data-action="tab" data-t="home">Retour à Vandaag</button></div>
-   <p class="tiny mut" style="text-align:center">Une stroopwafel ne se gagne qu'une fois par carte, à la première bonne réponse. La révision libre ne change pas le calendrier des cartes.</p></main>`}
+   <p class="tiny mut" style="text-align:center">Un schtroumphwafel ne se gagne qu'une fois par carte, à la première bonne réponse. La révision libre ne change pas le calendrier des cartes.</p></main>`}
   const c=byId[V.q[V.qi]];if(!c){V.qi++;return vCards()}const st=S.cards[c.id];if(!V.opts)V.opts=makeOpts(c);
   const picked=V.picked,ok=picked!=null&&V.opts[picked]===shortFr(c.fr);
   const opt=(o,i)=>{let s2='';if(picked!=null){if(o===shortFr(c.fr))s2='background:var(--grL);border-color:#3F6B2A;color:#24401A';else if(i===picked)s2='background:#FCE4E1;border-color:#A3261A;color:#7A1C13'}
@@ -205,7 +270,7 @@ function vCards(){if(!V.q){V.q=buildQueue();V.qi=0;V.practice=false;V.opts=null;
   <div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row" style="justify-content:center;min-height:90px">${spkBtn(c.nl)}<span class="ttl" style="font-size:28px;text-align:center">${esc(c.nl)}</span></div>
    <p class="small mut" style="margin:0">Que veut dire cette phrase ?</p>${V.opts.map(opt).join('')}
    ${picked==null?`<button class="btn line" data-action="pick" data-i="-1">Je ne sais pas</button>`:(hint?`<p class="note" style="margin:0">Astuce : ${esc(hint[1])}</p>`:'')}</div>
-  ${picked!=null?`<p class="${ok?'':'err'}" style="margin:0;font-weight:700;text-align:center">${ok?(V.newW?'Goed zo! +1 stroopwafel':'Goed zo! (stroopwafel déjà gagnée pour cette carte)'):'Pas cette fois : la bonne réponse est en vert.'+(V.practice?'':' La carte revient demain.')}</p>
+  ${picked!=null?`<p class="${ok?'':'err'}" style="margin:0;font-weight:700;text-align:center">${ok?(V.newW?'Goed zo! +1 schtroumphwafel':'Goed zo! (schtroumphwafel déjà gagnée pour cette carte)'):'Pas cette fois : la bonne réponse est en vert.'+(V.practice?'':' La carte revient demain.')}</p>
    <div class="row">${ok&&!V.practice?`<button class="btn ghost" style="flex:1;padding:0 8px" data-action="grade" data-g="0">À revoir demain</button><button class="btn" style="flex:1;padding:0 8px" data-action="grade" data-g="1">Suivant</button><button class="btn" style="flex:1;padding:0 8px;background:var(--gr)" data-action="grade" data-g="2">Trop facile</button>`:`<button class="btn wide" data-action="grade" data-g="${ok?1:0}">Suivant</button>`}</div>`:`<p class="tiny mut" style="text-align:center">Dis la phrase à voix haute avant de choisir.</p>`}</main>`}
 
 function lineRow(l,i,showFr){return `<div class="lrow" id="ln${i}"><span class="who ${l[0]==='A'?'whoA':'whoB'}">${l[0]}</span><span style="flex:1;font-size:17px;font-weight:600">${nlx(l[1],l[2])}</span>${spkBtn(l[1])}</div>`}
@@ -243,7 +308,7 @@ function vDefi(){const d=V.defiDay||dayNum(),df=defiOf(d),key='d'+d,done=S.defiD
   <div class="card"><p class="small mut" style="margin:0 0 4px;font-weight:700">Modèle (touche-le pour l'aide)</p><div class="row">${nlx(df.model,'Adapte le modèle à toi : remplace les « … » par tes informations.','p')}${spkBtn(df.model)}</div></div>
   <div class="card">${body}</div>
   <button class="btn wide ${done?'ghost':''}" data-action="defiDone" data-k="${key}" data-d="${d}">${done?'Défi validé':'Valider le défi'}</button>
-  <p class="tiny mut">Un texte d'au moins 6 mots vérifié sans faute rapporte 2 stroopwafels (une fois par défi). Correction gratuite par <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> (connexion requise).</p></main>`}
+  <p class="tiny mut">Un texte d'au moins 6 mots vérifié sans faute rapporte 2 schtroumphwafels (une fois par défi). Correction gratuite par <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> (connexion requise).</p></main>`}
 
 function renderLesson(w){return WEEKS[w].lesson.map(s=>`<div class="card"><h2 style="font-size:20px">${s.hfr?nlx(s.h,s.hfr):esc(s.h)}</h2>
   ${(s.p||[]).map(t=>`<p class="small mut">${esc(t)}</p>`).join('')}
@@ -255,7 +320,7 @@ function vCarnet(){const cw=Math.min(V.cw||curWeek(),curWeek()),W=WEEKS[cw],toda
   const days=[1,2,3,4,5,6,7].map(k=>{const d=(cw-1)*7+k;if(d>today0)return `<div class="lrow" style="opacity:.55"><span style="flex:1">Jour ${k}</span><span class="tiny mut">à venir</span></div>`;
     const st=dayStatus(d)||{},dot=(ok,l)=>`<span class="tiny" style="padding:2px 8px;border-radius:999px;background:${ok?'var(--grL)':'var(--orXL)'};color:${ok?'#24401A':'var(--mut)'}">${ok?'✓ ':''}${l}</span>`,pl=listenPlan(d);
     return `<div class="lrow" style="align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:120px"><b>Jour ${k}</b>${d===today0?' · aujourd\'hui':''}<br><span class="tiny mut">${st.date?esc(frDate(st.date)):''}</span></span>
-     <span class="row" style="gap:4px;flex-wrap:wrap">${dot(st.cards,'cartes')}${dot(st.ecoute,'écoute')}${dot(st.defi||S.defiDone['d'+d],'défi')}</span>
+     <span class="row" style="gap:4px;flex-wrap:wrap">${dot(st.cards,'cartes')}${'schrijf'in st?dot(st.schrijf,'écriture'):''}${dot(st.ecoute,'écoute')}${dot(st.defi||S.defiDone['d'+d],'défi')}</span>
      <span class="row" style="gap:6px;width:100%;margin-top:6px"><button class="btn small ghost" data-action="openDefi" data-d="${d}">Défi</button><button class="btn small line" data-action="openListen" data-w="${pl.w}" data-di="${pl.di}" data-ph="${pl.phase}">Écoute · ${PHASES[pl.phase].t}</button></span></div>`}).join('');
   return topbar('Carnet',!!V.screen)+`<main>
   ${weekChips(cw,'carnetWeek')}
@@ -327,10 +392,10 @@ function vSettings(){const nlOk=!!VOICE;return topbar('Réglages',true)+`<main>
   <input type="password" id="skey" value="${esc(S.apiKey)}" placeholder="sk-ant-…" autocomplete="off"><button class="btn ghost" style="margin-top:8px" data-action="saveKey">Enregistrer la clé</button></div>
   <div class="card"><h3 style="font-size:17px">Sauvegarde</h3><p class="small mut">Garde une copie de ta progression (les enregistrements audio n'y sont pas inclus).${S.lastExport?' Dernier export : '+esc(frDate(S.lastExport))+'.':''}</p>
   <div class="row" style="flex-wrap:wrap"><button class="btn ghost" data-action="exportData">Exporter</button><label class="btn line" style="display:inline-flex;align-items:center">Importer<input type="file" id="ifile" accept="application/json" class="hide"></label></div></div>
-  <div class="card"><h3 style="font-size:17px">Repartir de zéro</h3><p class="small mut">Efface tes points, stroopwafels, cartes, défis, enregistrements et le bilan reçu. Ton nom, tes passions, ta date de départ et ta clé restent.</p>
+  <div class="card"><h3 style="font-size:17px">Repartir de zéro</h3><p class="small mut">Efface tes points, schtroumphwafels, cartes, défis, enregistrements et le bilan reçu. Ton nom, tes passions, ta date de départ et ta clé restent.</p>
   ${V.confirmReset?`<p class="err" style="font-weight:700">Sûr(e) ? C'est définitif.</p><div class="row"><button class="btn" style="background:#A3261A" data-action="resetDo">Oui, tout effacer</button><button class="btn ghost" data-action="resetCancel">Annuler</button></div>`:`<button class="btn line" data-action="resetAsk">Réinitialiser ma progression</button>`}</div>
   ${window.__install?'<button class="btn wide" data-action="install">Installer l\'appli sur l\'écran d\'accueil</button>':''}
-  <p class="tiny mut">Gezellig! · ${nWeeks()} semaine(s) disponibles · version 4.1</p></main>`}
+  <p class="tiny mut">Gezellig! · ${nWeeks()} semaine(s) disponibles · version 4.3</p></main>`}
 
 function nav(){const t=(k,ic,l)=>`<button class="${V.tab===k&&!V.screen?'act':''}" data-action="tab" data-t="${k}" ${V.tab===k&&!V.screen?'aria-current="page"':''}>${ic}${l}</button>`;
   return `<nav class="tabs">${t('home',IC.home,'Vandaag')}${t('cards',IC.cards,'Kaarten')}${t('les',IC.book,'Les')}${t('carnet',IC.cal,'Carnet')}${t('us',IC.us,'Wij')}</nav>`}
@@ -339,12 +404,13 @@ const app=document.getElementById('app');
 function render(){document.body.classList.toggle('fr-on',!!S.frOn);let h;
   if(!nWeeks())h='<main><p>Contenu introuvable : vérifie que le dossier « weeks » est bien en ligne.</p></main>';
   else if(!S.setup)h=vSetup();
-  else if(V.screen)h=({cards:vCards,listen:vListen,defi:vDefi,session:vSession,mission:vMission,settings:vSettings})[V.screen]()+nav();
+  else if(V.screen)h=({schrijf:vSchrijf,cards:vCards,listen:vListen,defi:vDefi,session:vSession,mission:vMission,settings:vSettings})[V.screen]()+nav();
   else h=({home:vHome,cards:vCards,les:vLes,carnet:vCarnet,us:vUs})[V.tab]()+nav();
   app.innerHTML=h;drawRoute();fillAudio();
   const fb=document.querySelector('.fb');if(fb&&V.fb)fb.textContent=V.fb;
   const r=document.getElementById('srate');if(r)r.oninput=()=>{S.rate=+r.value;document.getElementById('ratev').textContent=r.value;save()};
-  const f=document.getElementById('ifile');if(f)f.onchange=importData}
+  const f=document.getElementById('ifile');if(f)f.onchange=importData;
+  const si=document.getElementById('spin');if(si&&V.sp){si.value=V.sp.typed||'';si.oninput=()=>{V.sp.typed=si.value;if(V.sp.err){V.sp.err=''}};si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();spCheck()}}}}
 
 /* ====================== Actions ====================== */
 function readProfile(){const me=document.getElementById('sme').value.trim(),pa=document.getElementById('spa').value.trim(),st=document.getElementById('sst').value;
@@ -353,7 +419,7 @@ function readProfile(){const me=document.getElementById('sme').value.trim(),pa=d
 const draftKey=()=>'d'+(V.defiDay||dayNum());
 const A={
  tab:d=>{if(d.t==='cards')V.q=null;tab(d.t)},
- go:d=>{if(d.s==='cards')V.q=null;if(d.s==='defi')V.defiDay=null;if(d.s==='listen'){V.lis=Object.assign(listenPlan(dayNum()),{today:true});V.atoi=null;V.showText=false}go(d.s)},
+ go:d=>{if(d.s==='cards')V.q=null;if(d.s==='schrijf')V.sp=null;if(d.s==='defi')V.defiDay=null;if(d.s==='listen'){V.lis=Object.assign(listenPlan(dayNum()),{today:true});V.atoi=null;V.showText=false}go(d.s)},
  back:()=>{V.screen=null;stopSpeak();render()},
  frtoggle:()=>{S.frOn=!S.frOn;save();render()},
  say:d=>{const was=!!PLAY;stopSpeak();if(was)render();speak(d.t)},
@@ -361,6 +427,13 @@ const A={
    if(V.picked>=0&&V.opts[V.picked]===shortFr(c.fr)&&!S.wCard[c.id]){S.wCard[c.id]=true;V.newW=true;addWaffle(1)}render()},
  grade:d=>{const id=V.q[V.qi];if(!V.practice)rate(id,+d.g);V.qi++;V.opts=null;V.picked=null;if(V.qi>=V.q.length&&!V.practice)markRitual('cards');render()},
  practice:()=>startPractice(),
+ spLvl:d=>{S.spellLvl=+d.l;save();if(V.sp&&V.sp.phase==='input'&&V.sp.qi<V.sp.q.length)spInit();render()},
+ spTile:d=>{const P=V.sp,i=+d.i;if(P.placed.includes(i))return;P.placed.push(i);const c=deck().find(x=>x.id===P.q[P.qi]);if(P.placed.length>=units(spellTarget(c).t).length)spCheck();else render()},
+ spUndo:()=>{V.sp.placed.pop();render()},
+ spCheck:()=>spCheck(),
+ spSay:()=>{const c=deck().find(x=>x.id===V.sp.q[V.sp.qi]),T=spellTarget(c);stopSpeak();speak((T.pre?T.pre+' ':'')+T.t)},
+ spGrade:d=>{const P=V.sp;if(!P.practice)rateSpell(P.q[P.qi],+d.g);P.qi++;if(P.qi<P.q.length)spInit();else if(!P.practice)markRitual('schrijf');render()},
+ spPractice:()=>{startSpell(true);render()},
  playall:()=>playDialog('all'), shadow:()=>playDialog('shadow'),
  showText:()=>{V.showText=true;render()},
  atoiOn:()=>{stopSpeak();V.atoi={role:'B',i:0,rev:false};render()}, atoiOff:()=>{stopSpeak();V.atoi=null;render()},
@@ -382,7 +455,7 @@ const A={
    S.defiDone[d.k]=true;if(day===dayNum())markRitual('defi');else{save();toast('Défi validé')}render()},
  ltcheck:async()=>{const t=(S.drafts[draftKey()]||'').trim();if(!t){V.err='Écris d\'abord ton texte.';render();return}
    V.busy=true;V.err='';render();try{const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:t,language:'nl'})});
-   const j=await r.json();const m=j.matches||[],dk=draftKey();if(!m.length&&!S.wDefi[dk]&&t.split(/\s+/).length>=6){S.wDefi[dk]=true;addWaffle(2,'Sans faute : +2 stroopwafels')}
+   const j=await r.json();const m=j.matches||[],dk=draftKey();if(!m.length&&!S.wDefi[dk]&&t.split(/\s+/).length>=6){S.wDefi[dk]=true;addWaffle(2,'Sans faute : +2 schtroumphwafels')}
    V.lt=m.length?`<div class="note" style="margin-top:10px"><b>${m.length} point(s) à revoir</b>${m.slice(0,8).map(x=>`<div style="margin-top:6px">« ${esc(t.substr(x.offset,x.length))} » → <b>${esc((x.replacements||[]).slice(0,3).map(r=>r.value).join(', ')||'?')}</b><div class="tiny mut">${esc(x.message)}</div></div>`).join('')}</div>`:'<div class="fb" style="margin-top:10px">Aucune faute détectée. Goed zo!</div>'}
    catch(e){V.err='Vérification impossible : es-tu connecté(e) à internet ?'}V.busy=false;render()},
  claude:async()=>{const d=V.defiDay||dayNum(),df=defiOf(d),t=(S.drafts['d'+d]||'').trim();if(!t){V.err='Écris d\'abord ton texte.';render();return}
@@ -408,14 +481,14 @@ const A={
  pauseOn:()=>{S.pause={since:today()};save();toast('Programme en pause');render()},
  pauseOff:()=>{if(S.pause){S.pauseDays=(S.pauseDays||0)+diffDays(S.pause.since,today());S.pause=null;save();toast('C\'est reparti !')}render()},
  shareBilan:()=>{const b={n:S.me,p:S.points,g:S.waffles||0,s:streak(),w:wordsLearned(),t:Date.now()};const code='GZ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(b))));
-   shareText(`Gezellig! — bilan de ${S.me}\n${b.p} pts · ${b.g} stroopwafels · série ${b.s} j · ${b.w} mots\nCode à coller dans l'appli : ${code}`)},
+   shareText(`Gezellig! — bilan de ${S.me}\n${b.p} pts · ${b.g} schtroumphwafels · série ${b.s} j · ${b.w} mots\nCode à coller dans l'appli : ${code}`)},
  importBilan:()=>{const v=document.getElementById('pcode').value;const m=v.match(/GZ1\.([A-Za-z0-9+/=]+)/);
    if(!m){V.err='Aucun code GZ1. trouvé dans le texte collé.';render();return}
    try{const b=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(typeof b.p!=='number')throw 0;S.partnerBilan={n:String(b.n||''),p:Math.max(0,Math.round(b.p)),g:Math.max(0,Math.round(+b.g||0)),s:+b.s||0,w:+b.w||0,t:+b.t||Date.now()};V.err='';save();toast('Carte commune mise à jour')}
    catch(e){V.err='Code illisible : recopie tout le message reçu.'}render()},
  exportData:()=>{S.lastExport=today();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='gezellig-sauvegarde-'+today()+'.json';a.click();render()},
  resetAsk:()=>{V.confirmReset=true;render()}, resetCancel:()=>{V.confirmReset=false;render()},
- resetDo:()=>{const keep={};['setup','me','partner','passions','start','rate','frOn','apiKey'].forEach(k=>keep[k]=S[k]);S=Object.assign(fresh(),keep);save();try{indexedDB.deleteDatabase('gezellig')}catch(e){}
+ resetDo:()=>{const keep={};['setup','me','partner','passions','start','rate','frOn','apiKey','spellLvl'].forEach(k=>keep[k]=S[k]);S=Object.assign(fresh(),keep);save();try{indexedDB.deleteDatabase('gezellig')}catch(e){}
    V.confirmReset=false;V.q=null;V.quiz=null;V.tab='home';V.screen=null;toast('Progression remise à zéro');render()},
  install:()=>{const p=window.__install;if(p){p.prompt();window.__install=null;render()}}
 };
