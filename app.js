@@ -395,7 +395,7 @@ function vSettings(){const nlOk=!!VOICE;return topbar('Réglages',true)+`<main>
   <div class="card"><h3 style="font-size:17px">Repartir de zéro</h3><p class="small mut">Efface tes points, schtroumphwafels, cartes, défis, enregistrements et le bilan reçu. Ton nom, tes passions, ta date de départ et ta clé restent.</p>
   ${V.confirmReset?`<p class="err" style="font-weight:700">Sûr(e) ? C'est définitif.</p><div class="row"><button class="btn" style="background:#A3261A" data-action="resetDo">Oui, tout effacer</button><button class="btn ghost" data-action="resetCancel">Annuler</button></div>`:`<button class="btn line" data-action="resetAsk">Réinitialiser ma progression</button>`}</div>
   ${window.__install?'<button class="btn wide" data-action="install">Installer l\'appli sur l\'écran d\'accueil</button>':''}
-  <p class="tiny mut">Gezellig! · ${nWeeks()} semaine(s) disponibles · version 4.3</p></main>`}
+  <p class="tiny mut">Gezellig! · ${nWeeks()} semaine(s) disponibles · version 4.4</p></main>`}
 
 function nav(){const t=(k,ic,l)=>`<button class="${V.tab===k&&!V.screen?'act':''}" data-action="tab" data-t="${k}" ${V.tab===k&&!V.screen?'aria-current="page"':''}>${ic}${l}</button>`;
   return `<nav class="tabs">${t('home',IC.home,'Vandaag')}${t('cards',IC.cards,'Kaarten')}${t('les',IC.book,'Les')}${t('carnet',IC.cal,'Carnet')}${t('us',IC.us,'Wij')}</nav>`}
@@ -502,7 +502,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-action]');
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('input[type=checkbox][data-action]'))A[t.dataset.action](t.dataset,t)});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='dtxt'){S.drafts[t.dataset.k]=t.value;save()}});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__install=e});
-if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window){const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})}
 // Pour les tests
 window.__gz={get S(){return S},get V(){return V},deck,makeOpts,shortFr,dayNum};
 render();
